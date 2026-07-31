@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Obsidian — roupas personalizadas para equipes, empresas, eventos, pesca, agro e projetos especiais." />
+  <meta name="theme-color" content="#050505" />
+  <title>Obsidian | Roupas Personalizadas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header" id="inicio">
+    <a class="brand" href="#inicio" aria-label="Obsidian — início">
+      <img src="assets/logo-obsidian.png" alt="Logo Obsidian" />
+    </a>
+    <button class="menu-button" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menu">☰</button>
+    <nav id="main-nav" class="main-nav">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="catalogo.html" target="_blank" rel="noopener">Catálogo</a>
+      <a href="#segmentos">Segmentos</a>
+      <a href="#qualidade">Qualidade</a>
+      <a class="nav-cta js-whatsapp" href="#contato">Solicitar orçamento</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-grid"></div>
+      <div class="hero-glow"></div>
+      <div class="hero-content reveal">
+        <p class="eyebrow">OBSIDIAN CUSTOM APPAREL</p>
+        <h1>Sua ideia.<br><span>Sua identidade.</span></h1>
+        <p class="hero-copy">Criamos roupas personalizadas com acabamento profissional para empresas, equipes, eventos e projetos que não aceitam o comum.</p>
+        <div class="hero-actions">
+          <a class="button button-primary js-whatsapp" href="#contato">Criar minha camiseta personalizada</a>
+          <a class="button button-ghost" href="catalogo.html" target="_blank" rel="noopener">Ver catálogo pronto</a>
+        </div>
+        <div class="hero-points">
+          <span>Arte personalizada</span>
+          <span>Produção sob encomenda</span>
+          <span>Atendimento direto</span>
+        </div>
+      </div>
+      <aside class="hero-card reveal" aria-label="Destaque da marca">
+        <div class="hero-card-logo"><img src="assets/logo-obsidian.png" alt="Símbolo Obsidian" /></div>
+        <div>
+          <small>PERSONALIZAÇÃO COMPLETA</small>
+          <strong>Do conceito à peça pronta</strong>
+          <p>Escolha uma referência ou envie sua própria ideia. Nós cuidamos da personalização.</p>
+        </div>
+      </aside>
+    </section>
+
+    <section class="trust-strip" aria-label="Diferenciais">
+      <div><strong>01</strong><span>Escolha o modelo</span></div>
+      <div><strong>02</strong><span>Envie nomes, cores e logos</span></div>
+      <div><strong>03</strong><span>Aprove a arte</span></div>
+      <div><strong>04</strong><span>Receba suas peças</span></div>
+    </section>
+
+    <section class="section" id="como-funciona">
+      <div class="section-heading reveal">
+        <p class="eyebrow">PROCESSO SIMPLES</p>
+        <h2>Personalizado de verdade,<br>sem carrinho de compras.</h2>
+        <p>Cada pedido é analisado individualmente. Quantidade, tecido, tamanho, personalizações e prazo são definidos no atendimento.</p>
+      </div>
+      <div class="steps-grid">
+        <article class="step-card reveal"><span>01</span><h3>Escolha uma referência</h3><p>Navegue pelos nossos modelos ou consulte o catálogo parceiro para encontrar uma base.</p></article>
+        <article class="step-card reveal"><span>02</span><h3>Fale com a Obsidian</h3><p>Envie o modelo escolhido, quantidade, tamanhos, nomes, números, logos e cores.</p></article>
+        <article class="step-card reveal"><span>03</span><h3>Receba seu orçamento</h3><p>Confirmamos valores, prazo e condições antes de iniciar a preparação da arte.</p></article>
+        <article class="step-card reveal"><span>04</span><h3>Aprove e produza</h3><p>Após a aprovação visual, seu pedido entra em produção com acompanhamento direto.</p></article>
+      </div>
+    </section>
+
+    <section class="section catalog-section" id="catalogo" hidden>
+      <div class="section-heading split-heading reveal">
+        <div>
+          <p class="eyebrow">CATÁLOGO COMPLETO</p>
+          <h2>Escolha o modelo.<br>Nós produzimos para você.</h2>
+        </div>
+        <p>Todos os modelos do catálogo parceiro ficam disponíveis diretamente nesta página, sem preço de arte e sem compra automática. Depois de escolher, basta enviar o nome do modelo para a Obsidian.</p>
+      </div>
+
+      <div class="catalog-steps reveal" aria-label="Como solicitar um modelo do catálogo">
+        <div><span>01</span><strong>Encontre uma camisa</strong><small>Use a busca ou escolha uma categoria.</small></div>
+        <div><span>02</span><strong>Anote o nome do modelo</strong><small>O nome aparece abaixo da imagem.</small></div>
+        <div><span>03</span><strong>Solicite pelo WhatsApp</strong><small>Informe quantidades, tamanhos e alterações.</small></div>
+      </div>
+
+      <div class="catalog-browser reveal">
+        <div class="catalog-browser-header">
+          <div class="catalog-browser-title">
+            <p class="eyebrow">MODELOS PARA PERSONALIZAÇÃO</p>
+            <h3>Catálogo Obsidian</h3>
+            <p>As imagens abaixo são referências de artes disponíveis. A Obsidian adquire a arte escolhida e realiza a personalização e a produção da peça física.</p>
+          </div>
+
+          <form class="catalog-search" id="catalog-search" role="search">
+            <label for="catalog-search-input">Buscar um tema ou modelo</label>
+            <div>
+              <input id="catalog-search-input" type="search" placeholder="Digite sua busca..." autocomplete="off" aria-label="Digite um tema ou modelo" />
+              <button type="submit">Buscar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="catalog-category-tabs" role="group" aria-label="Categorias do catálogo">
+          <button class="catalog-tab active" type="button" data-catalog-query="">Todos</button>
+          <button class="catalog-tab" type="button" data-catalog-query="Terceirao">Terceirão</button>
+          <button class="catalog-tab" type="button" data-catalog-query="Nono Ano">Nono Ano</button>
+          <button class="catalog-tab" type="button" data-catalog-query="Interclasse">Interclasse</button>
+          <button class="catalog-tab" type="button" data-catalog-query="Pesca">Pesca</button>
+          <button class="catalog-tab" type="button" data-catalog-query="Agro">Agro</button>
+          <button class="catalog-tab" type="button" data-catalog-query="Religiao">Religião</button>
+          <button class="catalog-tab" type="button" data-catalog-query="Professor">Professor</button>
+          <button class="catalog-tab" type="button" data-catalog-query="Formandos">Formandos</button>
+          <button class="catalog-tab" type="button" data-catalog-query="Profissao">Profissões</button>
+          <button class="catalog-tab" type="button" data-catalog-query="Time Amador">Times</button>
+        </div>
+
+        <div class="catalog-product-grid" id="catalog-product-grid" aria-live="polite"></div>
+        <p class="catalog-empty" id="catalog-empty" hidden>Nenhuma camiseta encontrada para essa busca.</p>
+
+        <div class="catalog-browser-footer">
+          <p>Clique nas camisetas para montar sua seleção. Você pode marcar quantos modelos quiser.</p>
+          <div>
+            <a class="catalog-secondary-button" id="catalog-external" href="https://www.janeteartes.com/catalogo.php" target="_blank" rel="noopener noreferrer">Abrir em nova aba</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="catalog-selection reveal" id="catalog-selection">
+        <div><strong id="selection-count">Nenhuma camiseta selecionada</strong><small>Marque os modelos desejados no catálogo.</small></div>
+        <button class="button button-primary whatsapp-icon" id="send-selection" type="button" disabled>Enviar seleção pelo WhatsApp</button>
+      </div>
+
+      <p class="catalog-legal reveal">Os modelos são exibidos como referências de personalização. Os arquivos digitais são adquiridos da Janete Artes conforme a escolha de cada cliente. A produção, o orçamento, o atendimento e a entrega da peça física são realizados pela Obsidian. As marcas atuam de forma independente.</p>
+    </section>
+
+    <section class="section" id="segmentos">
+      <div class="section-heading reveal"><p class="eyebrow">PARA QUEM CRIAMOS</p><h2>Uma marca para muitos projetos.</h2></div>
+      <div class="segments-grid">
+        <article class="segment reveal"><span>01</span><h3>Empresas</h3><p>Uniformes, equipes comerciais, ações e eventos corporativos.</p></article>
+        <article class="segment reveal"><span>02</span><h3>Esporte</h3><p>Times, competições, escolas, interclasses e academias.</p></article>
+        <article class="segment reveal"><span>03</span><h3>Agro & Pesca</h3><p>Equipes, grupos, lojas, eventos e amantes do segmento.</p></article>
+        <article class="segment reveal"><span>04</span><h3>Projetos especiais</h3><p>Formaturas, igrejas, festas, viagens e coleções exclusivas.</p></article>
+      </div>
+    </section>
+
+    <section class="quality-section" id="qualidade">
+      <div class="quality-copy reveal">
+        <p class="eyebrow">OBSIDIAN STANDARD</p>
+        <h2>Peças que carregam identidade.</h2>
+        <p>Mais do que estampar uma camiseta, nosso objetivo é transformar uma ideia em uma peça coerente, marcante e pronta para representar seu grupo ou negócio.</p>
+        <ul>
+          <li>Personalização de cores, logos, nomes e números</li>
+          <li>Modelos para diferentes segmentos e ocasiões</li>
+          <li>Atendimento humano do orçamento à aprovação</li>
+          <li>Produção somente após confirmação do projeto</li>
+        </ul>
+      </div>
+      <div class="quality-visual reveal"><div class="obsidian-shape"></div><span>EXCLUSIVE<br>BY DESIGN</span></div>
+    </section>
+
+    <section class="contact-section" id="contato">
+      <div class="contact-panel reveal">
+        <p class="eyebrow">SOLICITE SEU ORÇAMENTO</p>
+        <h2>Vamos criar sua próxima peça?</h2>
+        <p>Tenha em mãos a quantidade aproximada, os tamanhos e uma referência do modelo desejado.</p>
+        <a class="button button-primary js-whatsapp" href="#">Falar pelo WhatsApp</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-brand"><img src="assets/logo-obsidian.png" alt="Obsidian" /><p>Roupas personalizadas com identidade.</p></div>
+    <div class="footer-links"><a href="#inicio">Início</a><a href="catalogo.html" target="_blank" rel="noopener">Catálogo</a><a href="#como-funciona">Como funciona</a><a class="js-whatsapp" href="#contato">Orçamento</a></div>
+    <p class="copyright">© <span id="year"></span> Obsidian. Todos os direitos reservados.</p>
+  </footer>
+
+  <a class="floating-whatsapp js-whatsapp" href="#" aria-label="Falar pelo WhatsApp">WhatsApp</a>
+  <script src="config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
