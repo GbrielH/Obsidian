@@ -1,4 +1,4 @@
-// Atualiza catalog-data.js com os modelos do catálogo da Janete Artes (incluindo os que têm visualização 3D).
+// Atualiza catalog-data.js com os modelos (imagens) do catálogo da Janete Artes.
 // Uso (na raiz do projeto):  node tools/sync-catalog.mjs
 import { writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -46,8 +46,7 @@ function parseListing(html) {
     const name = attr(card, /<h3[^>]*>\s*<a [^>]*title="([^"]+)"/);
     const cover = attr(card, /<img class="ls-m-img" src="([^"]+)"/);
     const gallery = [...card.matchAll(/<img class="ls-m-img" data-src="([^"]+)"/g)].map((m) => decode(m[1]));
-    const v3d = /data-p3d-id="\d+"/.test(card);
-    return { id, name, cover, gallery, v3d };
+    return { id, name, cover, gallery };
   }).filter((c) => c.id && c.name && c.cover);
 }
 
@@ -74,7 +73,6 @@ for (const [category, slugs] of Object.entries(SOURCES)) {
         const existing = items.get(c.id);
         if (existing) {
           if (!existing.categories.includes(category)) existing.categories.push(category);
-          existing.v3d ||= c.v3d;
           continue;
         }
         items.set(c.id, {
@@ -82,7 +80,6 @@ for (const [category, slugs] of Object.entries(SOURCES)) {
           name: c.name,
           image: c.cover,
           gallery: [...new Set(c.gallery.filter((g) => g !== c.cover))].slice(0, 4),
-          v3d: c.v3d,
           categories: [category],
         });
         added++;
@@ -98,4 +95,4 @@ for (const [category, slugs] of Object.entries(SOURCES)) {
 const list = [...items.values()];
 const out = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'catalog-data.js');
 await writeFile(out, `// Gerado por tools/sync-catalog.mjs em ${new Date().toISOString()}\nwindow.OBSIDIAN_CATALOG = ${JSON.stringify(list)};\n`, 'utf8');
-console.log(`\nModelos exportados: ${list.length} (com 3D: ${list.filter((i) => i.v3d).length}) · descartados: ${skipped}`);
+console.log(`\nModelos exportados: ${list.length} · descartados: ${skipped}`);

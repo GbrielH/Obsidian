@@ -5,7 +5,6 @@
   const prices = window.OBSIDIAN_PRICES || { pecas: [], tecidos: [], patch: [] };
   const catalog = Array.isArray(window.OBSIDIAN_CATALOG) ? window.OBSIDIAN_CATALOG : [];
   const phone = String(config.whatsapp || '').replace(/\D/g, '');
-  const viewerBase = config.viewer3d || 'https://www.janeteartes.com/simulador-3d/ver/p';
 
   const CATEGORY_ORDER = ['Futebol', 'Futsal', 'Basquete', 'Vôlei', 'Interclasse', 'Atlética', 'E-sports',
     'Terceirão', 'Nono ano', 'Formandos', 'Outros esportes', 'Abadá', 'Agro', 'Pesca', 'Religiosos', 'Profissões'];
@@ -52,24 +51,10 @@
   }
   const modelMessage = (item) => `Olá! Vi o modelo "${displayName(item.name)}" (${code(item)}) no site da Obsidian e quero um orçamento.`;
 
-  function open3d(item) {
-    const url = `${viewerBase}${item.id}`;
-    const small = window.matchMedia('(max-width: 760px)').matches;
-    if (small) { window.open(url, '_blank', 'noopener'); return; }
-    const w = Math.min(1100, screen.availWidth - 80);
-    const h = Math.min(820, screen.availHeight - 80);
-    const left = Math.round((screen.availWidth - w) / 2);
-    const top = Math.round((screen.availHeight - h) / 2);
-    const win = window.open(url, 'obsidian-3d', `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
-    if (!win) window.open(url, '_blank', 'noopener');
-    else { try { win.opener = null; } catch (_) { /* ignore */ } win.focus(); }
-  }
-
   /* ---------- itens globais ---------- */
   $$('.js-whatsapp').forEach((a) => { a.href = whatsappUrl(); a.target = '_blank'; a.rel = 'noopener'; });
   $$('.js-year').forEach((n) => { n.textContent = new Date().getFullYear(); });
   $$('.js-total').forEach((n) => { n.textContent = catalog.length.toLocaleString('pt-BR'); });
-  $$('.js-total-3d').forEach((n) => { n.textContent = catalog.filter((i) => i.v3d).length.toLocaleString('pt-BR'); });
 
   const menuButton = $('.menu-button');
   const nav = $('.main-nav');
@@ -109,13 +94,12 @@
   function productCard(item, { onOpen, selectable, isSelected, onToggle } = {}) {
     const card = el('article', { class: 'product-card reveal' });
     const media = el('button', { type: 'button', class: 'product-media', 'aria-label': `Ver detalhes de ${displayName(item.name)}` }, productImage(item));
-    media.addEventListener('click', () => (onOpen ? onOpen(item) : open3d(item)));
+    media.addEventListener('click', () => { if (onOpen) onOpen(item); else location.href = `catalogo.html?modelo=${encodeURIComponent(item.id)}`; });
     if (item.gallery?.[0]) {
       const alt = el('img', { src: item.gallery[0], alt: '', loading: 'lazy', decoding: 'async', class: 'alt', width: 600, height: 600 });
       alt.addEventListener('error', () => alt.remove(), { once: true });
       media.append(alt);
     }
-    if (item.v3d) media.append(el('span', { class: 'tag-3d' }, icon('i-cube'), '3D'));
     card.append(media);
 
     const body = el('div', { class: 'product-body' },
@@ -123,9 +107,7 @@
       el('h3', {}, displayName(item.name)),
     );
     const actions = el('div', { class: 'product-actions' });
-    if (item.v3d) {
-      actions.append(el('button', { type: 'button', class: 'mini-btn', onclick: () => open3d(item), 'aria-label': `Girar ${displayName(item.name)} em 3D` }, icon('i-cube'), 'Girar em 3D'));
-    }
+    actions.append(el('a', { class: 'mini-btn', href: `catalogo.html?modelo=${encodeURIComponent(item.id)}`, 'aria-label': `Ver fotos de ${displayName(item.name)}` }, 'Ver fotos'));
     actions.append(el('a', { class: 'mini-btn mini-btn-wa', href: whatsappUrl(modelMessage(item)), target: '_blank', rel: 'noopener', 'aria-label': `Pedir ${displayName(item.name)} pelo WhatsApp` }, icon('i-whatsapp'), 'Pedir'));
     if (selectable) {
       const sel = el('button', { type: 'button', class: 'select-btn', 'aria-pressed': String(isSelected(item)), 'aria-label': 'Selecionar modelo' }, '✓');
@@ -153,11 +135,11 @@
 
   const heroVisual = $('#hero-visual');
   if (heroVisual && catalog.length) {
-    const picks = pickDiverse(catalog.filter((i) => i.v3d), 3);
+    const picks = pickDiverse(catalog.filter((i) => i.gallery?.length), 3);
     picks.forEach((item, idx) => {
       const card = el('figure', { class: `hero-card hero-card-${idx + 1}` },
-        el('button', { type: 'button', onclick: () => open3d(item), 'aria-label': `Girar ${displayName(item.name)} em 3D` }, productImage(item)),
-        el('figcaption', {}, el('span', {}, category(item)), el('b', {}, icon('i-cube'), ' 3D')));
+        el('a', { href: `catalogo.html?modelo=${encodeURIComponent(item.id)}`, 'aria-label': `Ver ${displayName(item.name)}` }, productImage(item)),
+        el('figcaption', {}, el('span', {}, category(item)), el('b', {}, code(item))));
       heroVisual.append(card);
     });
   }
@@ -167,15 +149,15 @@
     CATEGORY_ORDER.forEach((c) => {
       const items = catalog.filter((i) => (i.categories || []).includes(c));
       if (!items.length) return;
-      const cover = items.find((i) => i.v3d) || items[0];
+      const cover = items.find((i) => i.gallery?.length) || items[0];
       categoryGrid.append(el('a', { class: 'category-card reveal', href: `catalogo.html?categoria=${encodeURIComponent(c)}` },
         productImage(cover),
         el('span', { class: 'category-info' }, el('b', {}, c), el('small', {}, `${items.length} modelos`))));
     });
   }
 
-  const grid3d = $('#grid-3d');
-  if (grid3d) pickDiverse(catalog.filter((i) => i.v3d), 8).forEach((item) => grid3d.append(productCard(item)));
+  const gridFeatured = $('#grid-featured');
+  if (gridFeatured) pickDiverse(catalog, 8).forEach((item) => gridFeatured.append(productCard(item)));
 
   const priceBoard = $('#price-board');
   if (priceBoard) {
@@ -267,13 +249,11 @@
     const state = {
       query: params.get('busca') || '',
       cat: params.get('categoria') || '',
-      only3d: params.get('3d') === '1',
       limit: pageSize,
     };
     const selected = new Map();
     const searchInput = $('#catalog-search-input');
     const chipsBox = $('#catalog-chips');
-    const only3d = $('#only-3d');
     const count = $('#catalog-result-count');
     const empty = $('#catalog-empty');
     const moreWrap = $('#catalog-load-more-wrap');
@@ -282,7 +262,6 @@
     let current = null;
     $('#catalog-total').textContent = catalog.length.toLocaleString('pt-BR');
     searchInput.value = state.query;
-    only3d.checked = state.only3d;
 
     const ordered = pickDiverse(catalog, catalog.length);
     const leftovers = catalog.filter((i) => !ordered.includes(i));
@@ -296,7 +275,6 @@
       const p = new URLSearchParams();
       if (state.query) p.set('busca', state.query);
       if (state.cat) p.set('categoria', state.cat);
-      if (state.only3d) p.set('3d', '1');
       history.replaceState(null, '', `${location.pathname}${p.toString() ? `?${p}` : ''}`);
     }
 
@@ -306,7 +284,6 @@
     function filtered() {
       const terms = norm(state.query).split(' ').filter(Boolean);
       return base.filter((i) => (!state.cat || i.categories?.includes(state.cat))
-        && (!state.only3d || i.v3d)
         && terms.every((t) => index.get(i).includes(t)));
     }
 
@@ -315,7 +292,7 @@
       grid.replaceChildren(...items.slice(0, state.limit).map((i) => productCard(i, { onOpen: openDialog, selectable: true, isSelected: isSel, onToggle: toggle })));
       reveal(grid);
       $$('.chip', chipsBox).forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.cat === state.cat)));
-      count.textContent = `${items.length.toLocaleString('pt-BR')} modelo${items.length === 1 ? '' : 's'}${state.cat ? ` em ${state.cat}` : ''}${state.only3d ? ' com 3D' : ''}`;
+      count.textContent = `${items.length.toLocaleString('pt-BR')} modelo${items.length === 1 ? '' : 's'}${state.cat ? ` em ${state.cat}` : ''}`;
       empty.hidden = items.length > 0;
       moreWrap.hidden = items.length <= state.limit;
       syncUrl();
@@ -345,13 +322,10 @@
       $('#dialog-title').textContent = displayName(item.name);
       $('#dialog-code').textContent = `Código ${code(item)}`;
       $('#dialog-whatsapp').href = whatsappUrl(modelMessage(item));
-      $('#dialog-3d').hidden = !item.v3d;
-      $('#dialog-3d-note').hidden = !item.v3d;
       renderBar();
       dialog.showModal();
     }
 
-    $('#dialog-3d').addEventListener('click', () => current && open3d(current));
     $('#dialog-select').addEventListener('click', () => { if (current) { toggle(current); render(); } });
     dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('[data-close]')) dialog.close(); });
 
@@ -363,12 +337,18 @@
       if (!chip) return;
       state.cat = chip.dataset.cat; state.limit = pageSize; render();
     });
-    only3d.addEventListener('change', () => { state.only3d = only3d.checked; state.limit = pageSize; render(); });
     $('#catalog-load-more').addEventListener('click', () => { state.limit += pageSize; render(); });
     $('#selection-clear').addEventListener('click', () => { selected.clear(); renderBar(); render(); });
 
     render();
     renderBar();
+
+    const deepModel = params.get('modelo');
+    const deepItem = deepModel && catalog.find((i) => i.id === deepModel);
+    if (deepItem) openDialog(deepItem);
+    dialog.addEventListener('close', () => {
+      if (new URLSearchParams(location.search).has('modelo')) syncUrl();
+    });
   }
 
   reveal();

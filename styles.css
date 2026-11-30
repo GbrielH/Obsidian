@@ -98,7 +98,7 @@ h3 { font-size: 1.3rem; }
 .stats dd { margin: 6px 0 0; color: var(--muted); font-size: .85rem; }
 .hero-visual { position: relative; aspect-ratio: 1 / .95; }
 .hero-card { position: absolute; margin: 0; border-radius: var(--radius); overflow: hidden; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 40px 80px -30px #000; transition: transform .4s; }
-.hero-card button { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.hero-card a { display: block; }
 .hero-card img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
 .hero-card figcaption { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; font: 600 .75rem/1 var(--display); letter-spacing: .25em; text-transform: uppercase; border-top: 1px solid var(--line); }
 .hero-card figcaption b { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; }
@@ -140,10 +140,7 @@ h3 { font-size: 1.3rem; }
 .product-card:hover .product-media img.alt { opacity: 1; }
 .product-card:hover .product-media img:not(.alt) { transform: scale(1.03); }
 .img-error { opacity: .2; }
-.tag-3d { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; background: rgba(5,5,5,.82); color: #fff; font: 600 .72rem/1 var(--display); letter-spacing: .2em; border: 1px solid rgba(255,255,255,.25); vertical-align: middle; }
-.tag-3d svg { width: 13px; height: 13px; }
-.product-media .tag-3d { position: absolute; top: 10px; left: 10px; backdrop-filter: blur(6px); }
-.product-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.product-media .product-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .product-cat { margin: 0; font: 600 .7rem/1 var(--display); letter-spacing: .28em; text-transform: uppercase; color: var(--muted); }
 .product-body h3 { font: 500 1.05rem/1.25 var(--body); text-transform: none; letter-spacing: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .product-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 10px; }
@@ -155,10 +152,6 @@ h3 { font-size: 1.3rem; }
 .select-btn { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.5); background: rgba(5,5,5,.6); color: transparent; cursor: pointer; font-weight: 700; backdrop-filter: blur(6px); transition: background .2s, color .2s; }
 .select-btn:hover { color: rgba(255,255,255,.6); }
 .select-btn[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
-
-/* 3D section */
-.section-3d { position: relative; }
-.section-3d .section-head p .tag-3d { margin: 0 2px; }
 
 /* prices */
 .price-board { background: linear-gradient(180deg, #0f0f11, #08080a); border: 1px solid var(--line); border-radius: calc(var(--radius) + 6px); padding: clamp(24px, 4vw, 52px); }
@@ -233,13 +226,6 @@ h3 { font-size: 1.3rem; }
 .chip { flex: none; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; cursor: pointer; font: 500 .8rem/1 var(--display); letter-spacing: .16em; text-transform: uppercase; color: #c4c4c9; transition: background .2s, color .2s, border-color .2s; }
 .chip:hover { border-color: #fff; color: #fff; }
 .chip[aria-pressed="true"] { background: #fff; color: #000; border-color: #fff; }
-.switch { flex: none; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font: 500 .8rem/1 var(--display); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
-.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.switch-ui { width: 40px; height: 22px; border-radius: 999px; background: #2a2a2e; position: relative; transition: background .2s; }
-.switch-ui::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #8a8a90; transition: transform .2s, background .2s; }
-.switch input:checked + .switch-ui { background: #fff; }
-.switch input:checked + .switch-ui::after { transform: translateX(18px); background: #000; }
-.switch input:focus-visible + .switch-ui { outline: 2px solid #fff; outline-offset: 3px; }
 .catalog-results { padding-top: 32px; }
 .results-count { margin: 0 0 20px; color: var(--muted); font: 500 .85rem/1 var(--display); letter-spacing: .2em; text-transform: uppercase; }
 .empty { text-align: center; padding: 60px 20px; border: 1px dashed var(--line-2); border-radius: var(--radius); }

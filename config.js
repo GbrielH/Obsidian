@@ -4,8 +4,7 @@ window.OBSIDIAN_CONFIG = {
   whatsapp: '',
   whatsappDisplay: '',
   instagram: '',
-  catalogPageSize: 24,
-  viewer3d: 'https://www.janeteartes.com/simulador-3d/ver/p'
+  catalogPageSize: 24
 };
 
 // Tabela de preços (R$). Edite aqui e o site inteiro se atualiza.
