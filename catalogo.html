@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogo | Obsidian</title>
+  <meta name="description" content="Catálogo Obsidian: mais de mil modelos de uniformes personalizados, com visualização em 3D.">
+  <meta name="theme-color" content="#050505">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600;700&family=Barlow:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="catalog-page">
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" d="M20.52 3.48A11.84 11.84 0 0 0 12.08 0C5.52 0 .18 5.34.18 11.9c0 2.1.55 4.15 1.6 5.95L.08 24l6.3-1.65a11.9 11.9 0 0 0 5.69 1.45h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.23-6.17-3.46-8.42ZM12.08 21.8a9.88 9.88 0 0 1-5.04-1.38l-.36-.21-3.74.98 1-3.65-.23-.38a9.88 9.88 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.91-9.9a9.82 9.82 0 0 1 7 2.9 9.83 9.83 0 0 1 2.9 7c-.01 5.46-4.45 9.9-9.91 9.9Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48a9 9 0 0 1-1.66-2.06c-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.38-.02-.53-.08-.15-.67-1.61-.92-2.2-.24-.59-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5z"/><path d="M3 7l9 5 9-5M12 12v10"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#catalog-grid">Pular para os modelos</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html" aria-label="Obsidian — início">
+        <img src="assets/simbolo-obsidian.png" alt="" width="20" height="40">
+        <span>OBSIDIAN</span>
+      </a>
+      <button class="menu-button" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menu"><span></span><span></span></button>
+      <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
+        <a href="catalogo.html" aria-current="page">Catálogo</a>
+        <a href="catalogo.html?3d=1">Modelos 3D</a>
+        <a href="index.html#precos">Preços</a>
+        <a href="index.html#orcamento">Orçamento</a>
+        <a href="index.html#como-pedir">Como pedir</a>
+      </nav>
+      <a class="header-cta js-whatsapp" href="#">
+        <svg aria-hidden="true"><use href="#i-whatsapp"></use></svg><span>Fale conosco</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="catalog-hero">
+      <p class="eyebrow">Catálogo Obsidian</p>
+      <h1><span id="catalog-total">—</span> modelos<br><span class="metal">para o seu uniforme.</span></h1>
+      <p class="lead">Todos os modelos são personalizáveis: cores, nomes, números e escudos. Selecione vários e envie de uma vez pelo WhatsApp.</p>
+      <form class="search" id="catalog-search" role="search">
+        <svg aria-hidden="true"><use href="#i-search"></use></svg>
+        <input id="catalog-search-input" type="search" placeholder="Busque por tema, cor, esporte…" autocomplete="off" aria-label="Buscar modelos">
+      </form>
+    </section>
+
+    <div class="filters">
+      <div class="chips" id="catalog-chips" role="toolbar" aria-label="Filtrar por categoria"></div>
+      <label class="switch"><input type="checkbox" id="only-3d"><span class="switch-ui" aria-hidden="true"></span> Só modelos com 3D</label>
+    </div>
+
+    <section class="section catalog-results">
+      <p class="results-count" id="catalog-result-count" aria-live="polite"></p>
+      <div class="product-grid" id="catalog-grid"></div>
+      <div class="empty" id="catalog-empty" hidden>
+        <h3>Nenhum modelo encontrado</h3>
+        <p>Tente outro termo ou fale com a gente — criamos a arte do zero.</p>
+        <a class="btn btn-primary js-whatsapp" href="#">Pedir arte exclusiva</a>
+      </div>
+      <div class="center" id="catalog-load-more-wrap" hidden>
+        <button class="btn btn-ghost" id="catalog-load-more" type="button">Carregar mais modelos</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="selection-bar" id="selection-bar" hidden>
+    <span><b id="selection-count">0</b> selecionado(s)</span>
+    <button class="btn btn-ghost btn-small" id="selection-clear" type="button">Limpar</button>
+    <a class="btn btn-primary btn-small" id="selection-send" href="#" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"></use></svg> Enviar seleção</a>
+  </div>
+
+  <dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-title">
+    <button class="dialog-close" type="button" data-close aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
+    <div class="dialog-media">
+      <img id="dialog-image" alt="">
+      <div class="dialog-thumbs" id="dialog-thumbs"></div>
+    </div>
+    <div class="dialog-body">
+      <p class="eyebrow" id="dialog-category"></p>
+      <h2 id="dialog-title"></h2>
+      <p class="muted" id="dialog-code"></p>
+      <p>Personalize cores, nomes, números, escudo e patrocinadores. Escolha o tecido e o tipo de gola no atendimento.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-ghost" id="dialog-3d" type="button"><svg aria-hidden="true"><use href="#i-cube"></use></svg> Girar em 3D</button>
+        <a class="btn btn-primary" id="dialog-whatsapp" href="#" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"></use></svg> Quero este modelo</a>
+        <button class="btn btn-ghost" id="dialog-select" type="button">Adicionar à seleção</button>
+      </div>
+      <p class="muted small" id="dialog-3d-note" hidden>A visualização 3D abre em uma nova janela.</p>
+    </div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <img class="footer-logo" src="assets/logo-obsidian.png" alt="Obsidian" width="160" height="110">
+      <nav aria-label="Rodapé"><a href="index.html">Início</a><a href="index.html#precos">Preços</a><a href="index.html#orcamento">Orçamento</a><a class="js-whatsapp" href="#">WhatsApp</a></nav>
+      <p class="muted">© <span class="js-year"></span> Obsidian. Uniformes personalizados.<br>Modelos de referência e visualizações 3D: <a href="https://www.janeteartes.com/" target="_blank" rel="noopener">Janete Artes</a>.</p>
+    </div>
+  </footer>
+
+  <a class="float-whatsapp js-whatsapp" href="#" aria-label="Falar no WhatsApp"><svg aria-hidden="true"><use href="#i-whatsapp"></use></svg></a>
+
+  <script src="config.js"></script>
+  <script src="catalog-data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
