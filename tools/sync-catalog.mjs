@@ -130,8 +130,26 @@ async function localizeImages(item) {
       else await rm(file, { force: true });
     }
   }
+  // Capa que é banner de template (fundo colorido chapado): usa a primeira foto válida; sem foto, o modelo sai.
+  if (sharp && (await isTemplateBanner(join(dir, 'capa.webp')))) {
+    if (!extras.length) return false;
+    item.image = extras.shift();
+  }
   item.gallery = extras;
   return true;
+}
+
+async function isTemplateBanner(file) {
+  const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const sat = (x, y) => {
+    const k = (y * w + x) * 3;
+    const r = data[k], g = data[k + 1], b = data[k + 2];
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    return max ? (max - min) / max : 0;
+  };
+  const pts = [[2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3], [w >> 1, 2], [w >> 1, h - 3]];
+  return pts.filter(([x, y]) => sat(x, y) > 0.6).length >= 2;
 }
 
 // A galeria da Janete mistura fotos da camisa com banners do conteúdo do arquivo (moldes, fontes,

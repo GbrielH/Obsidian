@@ -51,6 +51,15 @@
   }
   const modelMessage = (item) => `Olá! Vi o modelo "${displayName(item.name)}" (${code(item)}) no site da Obsidian e quero um orçamento.`;
 
+  /* ---------- abertura (logo se montando) ---------- */
+  const intro = document.getElementById('intro');
+  if (intro && document.documentElement.classList.contains('intro-on')) {
+    const finish = () => { document.documentElement.classList.add('intro-done'); intro.remove(); };
+    intro.addEventListener('animationend', (e) => { if (e.target === intro) finish(); });
+    intro.addEventListener('click', () => intro.classList.add('skip'));
+    setTimeout(() => { if (intro.isConnected) finish(); }, 4000);
+  } else intro?.remove();
+
   /* ---------- itens globais ---------- */
   $$('.js-whatsapp').forEach((a) => { a.href = whatsappUrl(); a.target = '_blank'; a.rel = 'noopener'; });
   $$('.js-year').forEach((n) => { n.textContent = new Date().getFullYear(); });

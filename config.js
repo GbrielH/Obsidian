@@ -1,8 +1,8 @@
 window.OBSIDIAN_CONFIG = {
   // Número do WhatsApp com DDI + DDD, só dígitos (ex.: '5511999999999').
   // Enquanto estiver vazio, o WhatsApp abre para a pessoa escolher o contato.
-  whatsapp: '',
-  whatsappDisplay: '',
+  whatsapp: '5511949347449',
+  whatsappDisplay: '(11) 94934-7449',
   instagram: '',
   catalogPageSize: 24
 };
