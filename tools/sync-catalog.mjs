@@ -121,11 +121,29 @@ async function localizeImages(item) {
   if (!(await saveImage(item.image, join(dir, 'capa.webp')))) return false;
   item.image = `assets/modelos/${item.id}/capa.webp`;
   const extras = [];
-  for (const [n, url] of item.gallery.slice(0, MAX_EXTRAS).entries()) {
-    if (await saveImage(url, join(dir, `${n + 1}.webp`))) extras.push(`assets/modelos/${item.id}/${n + 1}.webp`);
+  // Fotos extras só entram se forem foto da peça (sem sharp não dá para conferir, então ficam de fora)
+  if (sharp) {
+    for (const [n, url] of item.gallery.slice(0, MAX_EXTRAS).entries()) {
+      const file = join(dir, `${n + 1}.webp`);
+      if (!(await saveImage(url, file))) continue;
+      if (await isProductPhoto(file)) extras.push(`assets/modelos/${item.id}/${n + 1}.webp`);
+      else await rm(file, { force: true });
+    }
   }
   item.gallery = extras;
   return true;
+}
+
+// A galeria da Janete mistura fotos da camisa com banners do conteúdo do arquivo (moldes, fontes,
+// prévias em fundo escuro) e peças lisas. Foto da peça = formato quase quadrado e fundo branco.
+async function isProductPhoto(file) {
+  const { data, info } = await sharp(file).greyscale().raw().toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = info;
+  const ratio = w / h;
+  if (ratio < 0.8 || ratio > 1.45) return false;
+  const px = (x, y) => data[y * w + x];
+  const edges = [px(2, 2), px(w - 3, 2), px(2, h - 3), px(w - 3, h - 3), px(w >> 1, 2), px(w >> 1, h - 3)];
+  return Math.min(...edges) >= 225;
 }
 
 const all = [...items.values()];
