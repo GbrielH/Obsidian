@@ -1,7 +1,8 @@
 // Atualiza catalog-data.js com os modelos do catálogo da Janete Artes (incluindo os que têm visualização 3D).
-// Uso (na raiz do projeto):  node tools/sync-catalog.mjs
-import { writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+// Uso (na raiz do projeto):  npm install  e depois  node tools/sync-catalog.mjs
+import { existsSync } from 'node:fs';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ORIGIN = 'https://www.janeteartes.com';
@@ -95,7 +96,45 @@ for (const [category, slugs] of Object.entries(SOURCES)) {
   }
 }
 
+// ---------- texturas 3D (hospedadas no próprio site) ----------
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const TEX_ORIGIN = 'https://3d.janeteartes.com/p/';
+const PARTS = { frente: 768, costas: 768, mangaD: 512, mangaE: 512, gola: 512 };
+let sharp = null;
+try { sharp = (await import('sharp')).default; } catch { console.warn('\n(sharp não instalado: texturas serão salvas sem compressão — rode "npm install")'); }
+
+async function download3d(id) {
+  const dir = join(ROOT, 'assets', '3d', id);
+  if (existsSync(join(dir, 'gola.webp'))) return true;
+  await mkdir(dir, { recursive: true });
+  for (const [part, max] of Object.entries(PARTS)) {
+    const res = await fetch(`${TEX_ORIGIN}${id}/${part}.webp`, { headers: { 'User-Agent': 'Mozilla/5.0 (catalog-sync)' } });
+    if (!res.ok) { await rm(dir, { recursive: true, force: true }); return false; }
+    const buf = Buffer.from(await res.arrayBuffer());
+    const out = sharp
+      ? await sharp(buf).resize(max, max, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 72, effort: 6 }).toBuffer()
+      : buf;
+    await writeFile(join(dir, `${part}.webp`), out);
+  }
+  return true;
+}
+
+const with3d = [...items.values()].filter((i) => i.v3d);
+let done = 0;
+console.log(`\nBaixando texturas 3D de ${with3d.length} modelos...`);
+for (const item of with3d) {
+  try { item.v3d = await download3d(item.id); } catch (err) { item.v3d = false; console.warn(`3D ${item.id}: ${err.message}`); }
+  if (++done % 25 === 0) console.log(`  ${done}/${with3d.length}`);
+}
+
+// remove texturas de modelos que saíram do catálogo
+const keep = new Set(with3d.filter((i) => i.v3d).map((i) => i.id));
+const texRoot = join(ROOT, 'assets', '3d');
+if (existsSync(texRoot)) {
+  for (const id of await readdir(texRoot)) if (!keep.has(id)) await rm(join(texRoot, id), { recursive: true, force: true });
+}
+
 const list = [...items.values()];
-const out = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'catalog-data.js');
+const out = join(ROOT, 'catalog-data.js');
 await writeFile(out, `// Gerado por tools/sync-catalog.mjs em ${new Date().toISOString()}\nwindow.OBSIDIAN_CATALOG = ${JSON.stringify(list)};\n`, 'utf8');
 console.log(`\nModelos exportados: ${list.length} (com 3D: ${list.filter((i) => i.v3d).length}) · descartados: ${skipped}`);

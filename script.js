@@ -4,8 +4,8 @@
   const config = window.OBSIDIAN_CONFIG || {};
   const prices = window.OBSIDIAN_PRICES || { pecas: [], tecidos: [], patch: [] };
   const catalog = Array.isArray(window.OBSIDIAN_CATALOG) ? window.OBSIDIAN_CATALOG : [];
+  const deep = new URLSearchParams(location.search).get('ver3d');
   const phone = String(config.whatsapp || '').replace(/\D/g, '');
-  const viewerBase = config.viewer3d || 'https://www.janeteartes.com/simulador-3d/ver/p';
 
   const CATEGORY_ORDER = ['Futebol', 'Futsal', 'Basquete', 'Vôlei', 'Interclasse', 'Atlética', 'E-sports',
     'Terceirão', 'Nono ano', 'Formandos', 'Outros esportes', 'Abadá', 'Agro', 'Pesca', 'Religiosos', 'Profissões'];
@@ -52,17 +52,75 @@
   }
   const modelMessage = (item) => `Olá! Vi o modelo "${displayName(item.name)}" (${code(item)}) no site da Obsidian e quero um orçamento.`;
 
-  function open3d(item) {
-    const url = `${viewerBase}${item.id}`;
-    const small = window.matchMedia('(max-width: 760px)').matches;
-    if (small) { window.open(url, '_blank', 'noopener'); return; }
-    const w = Math.min(1100, screen.availWidth - 80);
-    const h = Math.min(820, screen.availHeight - 80);
-    const left = Math.round((screen.availWidth - w) / 2);
-    const top = Math.round((screen.availHeight - h) / 2);
-    const win = window.open(url, 'obsidian-3d', `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
-    if (!win) window.open(url, '_blank', 'noopener');
-    else { try { win.opener = null; } catch (_) { /* ignore */ } win.focus(); }
+  /* ---------- visualizador 3D (no próprio site) ---------- */
+  let viewer = null;
+  let viewerItem = null;
+  let viewerDialog = null;
+  let viewerModule = null;
+
+  function setUrlParam(key, value) {
+    const p = new URLSearchParams(location.search);
+    if (value == null) p.delete(key); else p.set(key, value);
+    history.replaceState(null, '', `${location.pathname}${p.toString() ? `?${p}` : ''}${location.hash}`);
+  }
+
+  function buildViewerDialog() {
+    const d = el('dialog', { class: 'viewer-dialog', id: 'viewer-dialog', 'aria-labelledby': 'viewer-title' });
+    d.innerHTML = `
+      <div class="viewer-stage" id="viewer-stage">
+        <div class="viewer-loading" id="viewer-loading"><span class="spinner" aria-hidden="true"></span><span>Carregando 3D…</span></div>
+      </div>
+      <header class="viewer-top">
+        <div><p class="eyebrow">Visualização 3D</p><h2 id="viewer-title"></h2><p class="muted small" id="viewer-code"></p></div>
+        <button class="dialog-close" type="button" data-close aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </header>
+      <div class="viewer-bar">
+        <div class="seg" role="group" aria-label="Vista">
+          <button type="button" data-view="frente">Frente</button>
+          <button type="button" data-view="lado">Lado</button>
+          <button type="button" data-view="costas">Costas</button>
+        </div>
+        <button type="button" class="seg-btn" id="viewer-rotate" aria-pressed="true"><svg aria-hidden="true"><use href="#i-rotate"></use></svg> Girar</button>
+        <a class="btn btn-primary btn-small" id="viewer-whatsapp" href="#" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-whatsapp"></use></svg> Quero este modelo</a>
+      </div>
+      <p class="viewer-hint">Arraste para girar · role ou use a pinça para aproximar</p>`;
+    document.body.append(d);
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    d.addEventListener('close', () => { viewer?.stop(); setUrlParam('ver3d', null); });
+    d.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => viewer?.view(b.dataset.view)));
+    $('#viewer-rotate', d).addEventListener('click', (e) => {
+      const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+      e.currentTarget.setAttribute('aria-pressed', String(on));
+      viewer?.setAutoRotate(on);
+    });
+    return d;
+  }
+
+  async function open3d(item) {
+    viewerItem = item;
+    viewerDialog ||= buildViewerDialog();
+    const d = viewerDialog;
+    $('#viewer-title', d).textContent = displayName(item.name);
+    $('#viewer-code', d).textContent = `Código ${code(item)}`;
+    $('#viewer-whatsapp', d).href = whatsappUrl(modelMessage(item));
+    const loading = $('#viewer-loading', d);
+    loading.hidden = false;
+    loading.lastElementChild.textContent = 'Carregando 3D…';
+    if (!d.open) {
+      $$('dialog[open]').forEach((o) => { if (o !== d) o.close(); });
+      d.showModal();
+    }
+    setUrlParam('ver3d', item.id);
+    try {
+      viewerModule ||= await import('./viewer3d.js');
+      viewer ||= viewerModule.createViewer($('#viewer-stage', d));
+      viewer.start();
+      await viewer.load(`assets/3d/${item.id}/`);
+      if (viewerItem === item) loading.hidden = true;
+    } catch (err) {
+      console.error(err);
+      loading.lastElementChild.textContent = 'Não foi possível carregar o 3D neste navegador.';
+    }
   }
 
   /* ---------- itens globais ---------- */
@@ -297,6 +355,8 @@
       if (state.query) p.set('busca', state.query);
       if (state.cat) p.set('categoria', state.cat);
       if (state.only3d) p.set('3d', '1');
+      const v = new URLSearchParams(location.search).get('ver3d');
+      if (v) p.set('ver3d', v);
       history.replaceState(null, '', `${location.pathname}${p.toString() ? `?${p}` : ''}`);
     }
 
@@ -346,7 +406,6 @@
       $('#dialog-code').textContent = `Código ${code(item)}`;
       $('#dialog-whatsapp').href = whatsappUrl(modelMessage(item));
       $('#dialog-3d').hidden = !item.v3d;
-      $('#dialog-3d-note').hidden = !item.v3d;
       renderBar();
       dialog.showModal();
     }
@@ -370,6 +429,8 @@
     render();
     renderBar();
   }
+
+  if (deep) { const it = catalog.find((i) => i.id === deep && i.v3d); if (it) open3d(it); }
 
   reveal();
 })();
