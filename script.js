@@ -174,46 +174,226 @@
     priceBoard.append(cols, extras, el('p', { class: 'price-foot' }, prices.prazo));
   }
 
+  /* ---------- seletor personalizado (substitui o <select> nativo) ---------- */
+  let openSelect = null;
+  function closeOpenSelect(focusTrigger) {
+    if (!openSelect) return;
+    const s = openSelect;
+    openSelect = null;
+    s.menu.remove();
+    s.backdrop?.remove();
+    s.trigger.setAttribute('aria-expanded', 'false');
+    if (focusTrigger) s.trigger.focus();
+  }
+  document.addEventListener('pointerdown', (e) => {
+    if (openSelect && !openSelect.menu.contains(e.target) && !openSelect.trigger.contains(e.target)) closeOpenSelect(false);
+  });
+  window.addEventListener('resize', () => closeOpenSelect(false));
+  window.addEventListener('scroll', () => openSelect?.place(), { passive: true });
+
+  let cselId = 0;
+  function customSelect({ label, groups, value, onChange }) {
+    const id = `csel-${++cselId}`;
+    const flat = groups.flatMap((g) => g.options);
+    let current = flat.find((o) => o.value === value) || flat[0];
+    const valueText = el('span', { class: 'csel-value' });
+    const metaText = el('span', { class: 'csel-meta' });
+    const trigger = el('button', { type: 'button', class: 'csel', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', 'aria-label': label },
+      valueText, metaText, el('span', { class: 'csel-caret', 'aria-hidden': 'true' }));
+    const paint = () => { valueText.textContent = current.label; metaText.textContent = current.meta || ''; };
+    paint();
+
+    function choose(opt) {
+      current = opt;
+      paint();
+      closeOpenSelect(true);
+      onChange?.(opt.value);
+    }
+
+    function open() {
+      if (openSelect?.trigger === trigger) { closeOpenSelect(true); return; }
+      closeOpenSelect(false);
+      const sheet = window.matchMedia('(max-width: 640px)').matches;
+      const menu = el('div', { class: `csel-menu${sheet ? ' csel-sheet' : ''}`, role: 'listbox', id, 'aria-label': label, tabindex: '-1' });
+      if (sheet) menu.append(el('p', { class: 'csel-title' }, label));
+      const items = [];
+      groups.forEach((g) => {
+        if (g.label) menu.append(el('p', { class: 'csel-group' }, g.label));
+        g.options.forEach((o) => {
+          const item = el('button', { type: 'button', class: 'csel-opt', role: 'option', 'aria-selected': String(o === current), tabindex: '-1' },
+            el('span', {}, o.label), o.meta ? el('small', {}, o.meta) : null);
+          item.addEventListener('click', () => choose(o));
+          items.push(item);
+          menu.append(item);
+        });
+      });
+      menu.addEventListener('keydown', (e) => {
+        const i = items.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); items[Math.min(items.length - 1, i + 1)].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); items[Math.max(0, i - 1)].focus(); }
+        else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
+        else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+        else if (e.key === 'Escape') { e.preventDefault(); closeOpenSelect(true); }
+        else if (e.key === 'Tab') closeOpenSelect(false);
+      });
+      let backdrop = null;
+      if (sheet) {
+        backdrop = el('div', { class: 'csel-backdrop' });
+        backdrop.addEventListener('click', () => closeOpenSelect(true));
+        document.body.append(backdrop);
+      }
+      document.body.append(menu);
+      const place = () => {
+        if (sheet) return;
+        const r = trigger.getBoundingClientRect();
+        menu.style.minWidth = `${r.width}px`;
+        const h = menu.offsetHeight;
+        const below = window.innerHeight - r.bottom;
+        const top = below < h + 12 && r.top > below ? r.top - h - 6 : r.bottom + 6;
+        menu.style.top = `${Math.max(8, top)}px`;
+        menu.style.left = `${Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)}px`;
+      };
+      place();
+      openSelect = { trigger, menu, backdrop, place };
+      trigger.setAttribute('aria-expanded', 'true');
+      (items[flat.indexOf(current)] || items[0]).focus({ preventScroll: true });
+    }
+
+    trigger.addEventListener('click', open);
+    trigger.addEventListener('keydown', (e) => {
+      if (['ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); open(); }
+    });
+    return { el: trigger, get value() { return current.value; } };
+  }
+
+  /* ---------- seletor de arte do catálogo (modal) ---------- */
+  function createArtPicker(onPick) {
+    const d = el('dialog', { class: 'picker-dialog', 'aria-labelledby': 'picker-title' });
+    d.innerHTML = `
+      <header class="picker-head">
+        <div><p class="eyebrow">Arte do catálogo</p><h2 id="picker-title">Escolha o modelo</h2></div>
+        <button class="dialog-close" type="button" data-close aria-label="Fechar"><svg aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </header>
+      <div class="picker-tools">
+        <label class="search"><svg aria-hidden="true"><use href="#i-search"></use></svg><input type="search" placeholder="Busque por tema, cor, esporte ou código…" aria-label="Buscar arte" autocomplete="off"></label>
+        <div class="chips" role="toolbar" aria-label="Categorias"></div>
+      </div>
+      <div class="picker-body"><p class="results-count"></p><div class="picker-grid"></div><div class="center picker-more"><button type="button" class="btn btn-ghost btn-small">Carregar mais</button></div></div>`;
+    document.body.append(d);
+    const input = $('input', d), chips = $('.chips', d), gridEl = $('.picker-grid', d), countEl = $('.results-count', d), more = $('.picker-more', d);
+    const st = { q: '', cat: '', limit: 36 };
+    const ordered = pickDiverse(catalog, catalog.length);
+    const pool = ordered.concat(catalog.filter((i) => !ordered.includes(i)));
+    const idx = new Map(pool.map((i) => [i, norm(`${i.name} ${(i.categories || []).join(' ')} ${code(i)}`)]));
+    [['', 'Todos'], ...CATEGORY_ORDER.filter((c) => catalog.some((i) => i.categories?.includes(c))).map((c) => [c, c])]
+      .forEach(([v, l]) => chips.append(el('button', { type: 'button', class: 'chip', dataset: { cat: v } }, l)));
+    let selectedId = null;
+
+    function render() {
+      const terms = norm(st.q).split(' ').filter(Boolean);
+      const items = pool.filter((i) => (!st.cat || i.categories?.includes(st.cat)) && terms.every((t) => idx.get(i).includes(t)));
+      gridEl.replaceChildren(...items.slice(0, st.limit).map((item) => {
+        const b = el('button', { type: 'button', class: 'pick', 'aria-pressed': String(item.id === selectedId) },
+          productImage(item), el('span', {}, displayName(item.name)), el('small', {}, code(item)));
+        b.addEventListener('click', () => { selectedId = item.id; d.close(); onPick(item); });
+        return b;
+      }));
+      countEl.textContent = `${items.length.toLocaleString('pt-BR')} modelo${items.length === 1 ? '' : 's'}`;
+      more.hidden = items.length <= st.limit;
+      $$('.chip', chips).forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.cat === st.cat)));
+    }
+    let t;
+    input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { st.q = input.value.trim(); st.limit = 36; render(); }, 150); });
+    chips.addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) { st.cat = c.dataset.cat; st.limit = 36; render(); } });
+    $('button', more).addEventListener('click', () => { st.limit += 36; render(); });
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    return {
+      open(currentId) { selectedId = currentId; render(); d.showModal(); $('.picker-body', d).scrollTop = 0; if (window.matchMedia('(min-width: 641px)').matches) input.focus(); },
+    };
+  }
+
   /* ---------- simulador de orçamento ---------- */
   const quoteForm = $('#quote-form');
   if (quoteForm) {
     const linesBox = $('#quote-lines');
     const pieces = prices.pecas.flatMap((g) => g.itens.map(([n, v]) => ({ group: g.grupo, name: n, price: v })));
-    $('#quote-art-price').textContent = brl(prices.criacaoArte);
+    const art = { mode: 'catalogo', item: null };
+    const plus = (v) => (v ? `+ ${brl(v)}` : 'incluso');
 
-    const opt = (value, label) => el('option', { value }, label);
+    $('#art-custom-price').textContent = `+ ${brl(prices.criacaoArte)}`;
+    $('#art-catalog-count').textContent = catalog.length.toLocaleString('pt-BR');
+
+    const picker = createArtPicker((item) => { art.mode = 'catalogo'; art.item = item; paintArt(); update(); });
+
+    function paintArt() {
+      $$('.art-opt', quoteForm).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === art.mode)));
+      const thumb = $('#art-thumb');
+      const title = $('#art-catalog-title');
+      const sub = $('#art-catalog-sub');
+      if (art.item) {
+        thumb.replaceChildren(productImage(art.item));
+        title.textContent = displayName(art.item.name);
+        sub.textContent = `${code(art.item)} · trocar arte`;
+      } else {
+        thumb.replaceChildren(el('span', { class: 'art-thumb-empty', 'aria-hidden': 'true' }, '+'));
+        title.textContent = 'Arte do catálogo';
+        sub.innerHTML = `Escolha entre <b>${catalog.length.toLocaleString('pt-BR')}</b> modelos`;
+      }
+      $('#art-custom-box').hidden = art.mode !== 'personalizada';
+      $('#art-error').hidden = true;
+    }
+
+    $('#art-opt-catalogo').addEventListener('click', () => {
+      art.mode = 'catalogo';
+      paintArt(); update();
+      picker.open(art.item?.id);
+    });
+    $('#art-opt-personalizada').addEventListener('click', () => { art.mode = 'personalizada'; paintArt(); update(); $('#art-idea').focus(); });
+
     function addLine() {
-      const piece = el('select', { 'aria-label': 'Peça' });
-      prices.pecas.forEach((g) => {
-        const og = el('optgroup', { label: g.grupo });
-        g.itens.forEach(([n, v]) => og.append(opt(`${g.grupo}|${n}`, `${n} — ${brl(v)}`)));
-        piece.append(og);
+      const line = el('div', { class: 'quote-line' });
+      const pieceSel = customSelect({
+        label: 'Peça',
+        groups: prices.pecas.map((g) => ({ label: g.grupo, options: g.itens.map(([n, v]) => ({ value: `${g.grupo}|${n}`, label: n, meta: brl(v) })) })),
+        onChange: update,
       });
-      const fabric = el('select', { 'aria-label': 'Tecido' }, prices.tecidos.map(([n, v]) => opt(n, `${n}${v ? ` (+${brl(v)})` : ''}`)));
-      const patch = el('select', { 'aria-label': 'Patch' }, opt('', 'Sem patch'), prices.patch.map(([n, v]) => opt(n, `${n} (+${brl(v)})`)));
+      const fabricSel = customSelect({
+        label: 'Tecido',
+        groups: [
+          { label: 'Sem adicional', options: prices.tecidos.filter(([, v]) => !v).map(([n, v]) => ({ value: n, label: n, meta: plus(v) })) },
+          { label: 'Adicional por peça', options: prices.tecidos.filter(([, v]) => v).map(([n, v]) => ({ value: n, label: n, meta: plus(v) })) },
+        ].filter((g) => g.options.length),
+        onChange: update,
+      });
+      const patchSel = customSelect({
+        label: 'Patch',
+        groups: [{ options: [{ value: '', label: 'Sem patch', meta: '' }, ...prices.patch.map(([n, v]) => ({ value: n, label: n, meta: plus(v) }))] }],
+        onChange: update,
+      });
       const qty = el('input', { type: 'number', min: 1, value: 10, inputmode: 'numeric', 'aria-label': 'Quantidade' });
       const sub = el('output', { class: 'line-sub' });
       const remove = el('button', { type: 'button', class: 'line-remove', 'aria-label': 'Remover peça' }, '×');
-      const line = el('div', { class: 'quote-line' },
-        el('label', {}, el('span', {}, 'Peça'), piece),
-        el('label', {}, el('span', {}, 'Tecido'), fabric),
-        el('label', {}, el('span', {}, 'Patch'), patch),
-        el('label', { class: 'qty' }, el('span', {}, 'Qtd.'), qty),
+      line.append(
+        el('div', { class: 'field' }, el('span', {}, 'Peça'), pieceSel.el),
+        el('div', { class: 'field' }, el('span', {}, 'Tecido'), fabricSel.el),
+        el('div', { class: 'field' }, el('span', {}, 'Patch'), patchSel.el),
+        el('label', { class: 'field qty' }, el('span', {}, 'Qtd.'), qty),
         sub, remove);
+      line._sel = { piece: pieceSel, fabric: fabricSel, patch: patchSel, qty };
       remove.addEventListener('click', () => { if (linesBox.children.length > 1) { line.remove(); update(); } });
-      line.addEventListener('input', update);
+      qty.addEventListener('input', update);
       linesBox.append(line);
       update();
     }
 
     function readLines() {
       return $$('.quote-line', linesBox).map((line) => {
-        const [piece, fabric, patch] = $$('select', line);
-        const [group, name] = piece.value.split('|');
+        const s = line._sel;
+        const [group, name] = s.piece.value.split('|');
         const p = pieces.find((x) => x.group === group && x.name === name);
-        const f = prices.tecidos.find(([n]) => n === fabric.value);
-        const pt = prices.patch.find(([n]) => n === patch.value);
-        const qty = Math.max(1, parseInt($('input', line).value, 10) || 1);
+        const f = prices.tecidos.find(([n]) => n === s.fabric.value);
+        const pt = prices.patch.find(([n]) => n === s.patch.value);
+        const qty = Math.max(1, parseInt(s.qty.value, 10) || 1);
         const unit = p.price + (f ? f[1] : 0) + (pt ? pt[1] : 0);
         return { line, piece: p, fabric: f?.[0], patch: pt?.[0], qty, unit, total: unit * qty };
       });
@@ -222,22 +402,39 @@
     function update() {
       const lines = readLines();
       lines.forEach((l) => { $('.line-sub', l.line).textContent = `${l.qty} × ${brl(l.unit)} = ${brl(l.total)}`; });
-      const total = lines.reduce((s, l) => s + l.total, 0) + ($('#quote-art').checked ? prices.criacaoArte : 0);
+      const artFee = art.mode === 'personalizada' ? prices.criacaoArte : 0;
+      const total = lines.reduce((s, l) => s + l.total, 0) + artFee;
       $('#quote-total').textContent = brl(total);
-      return { lines, total };
+      $('#quote-art-line').textContent = artFee ? `inclui criação de arte (${brl(artFee)})` : '';
+      return { lines, total, artFee };
     }
 
     $('#quote-add').addEventListener('click', addLine);
-    $('#quote-art').addEventListener('change', update);
     quoteForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const { lines, total } = update();
-      const txt = ['Olá! Fiz uma simulação no site da Obsidian:', '']
+      if (art.mode === 'catalogo' && !art.item) {
+        $('#art-error').hidden = false;
+        picker.open(null);
+        return;
+      }
+      const { lines, total, artFee } = update();
+      const idea = $('#art-idea').value.trim();
+      const artLines = art.mode === 'catalogo'
+        ? [`Arte: ${displayName(art.item.name)} (${code(art.item)})`]
+        : [`Arte: personalizada — criação de arte ${brl(artFee)}`].concat(idea ? [`Ideia: ${idea}`] : []);
+      const txt = ['Olá! Fiz uma simulação no site da Obsidian:', '', ...artLines, '']
         .concat(lines.map((l) => `• ${l.qty}x ${l.piece.name} (${l.piece.group}) — tecido ${l.fabric}${l.patch ? `, ${l.patch}` : ''} — ${brl(l.total)}`))
-        .concat($('#quote-art').checked ? [`• Criação de arte — ${brl(prices.criacaoArte)}`] : [])
         .concat(['', `Total estimado: ${brl(total)}`]).join('\n');
       window.open(whatsappUrl(txt), '_blank', 'noopener');
     });
+
+    const preset = new URLSearchParams(location.search).get('arte');
+    const presetItem = preset && catalog.find((i) => i.id === preset);
+    if (presetItem) {
+      art.item = presetItem;
+      requestAnimationFrame(() => $('#orcamento')?.scrollIntoView({ behavior: 'smooth' }));
+    }
+    paintArt();
     addLine();
   }
 
@@ -322,6 +519,7 @@
       $('#dialog-title').textContent = displayName(item.name);
       $('#dialog-code').textContent = `Código ${code(item)}`;
       $('#dialog-whatsapp').href = whatsappUrl(modelMessage(item));
+      $('#dialog-quote').href = `index.html?arte=${encodeURIComponent(item.id)}#orcamento`;
       renderBar();
       dialog.showModal();
     }

@@ -20,6 +20,9 @@
     <symbol id="i-whatsapp" viewBox="0 0 24 24"><path fill="currentColor" d="M20.52 3.48A11.84 11.84 0 0 0 12.08 0C5.52 0 .18 5.34.18 11.9c0 2.1.55 4.15 1.6 5.95L.08 24l6.3-1.65a11.9 11.9 0 0 0 5.69 1.45h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.23-6.17-3.46-8.42ZM12.08 21.8a9.88 9.88 0 0 1-5.04-1.38l-.36-.21-3.74.98 1-3.65-.23-.38a9.88 9.88 0 0 1-1.52-5.26c0-5.46 4.44-9.9 9.91-9.9a9.82 9.82 0 0 1 7 2.9 9.83 9.83 0 0 1 2.9 7c-.01 5.46-4.45 9.9-9.91 9.9Zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48a9 9 0 0 1-1.66-2.06c-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.38-.02-.53-.08-.15-.67-1.61-.92-2.2-.24-.59-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-rotate" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 4 0 0 0 18 0 9 4 0 0 0-9-4"/><path d="m14 5-2 3 3 2"/></g></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   </svg>
 
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -105,11 +108,33 @@
         <p>Uma estimativa rápida. O valor final é confirmado no atendimento.</p>
       </div>
       <form class="quote-card reveal" id="quote-form">
-        <div class="quote-lines" id="quote-lines"></div>
-        <button type="button" class="btn btn-ghost btn-small" id="quote-add">+ Adicionar outra peça</button>
-        <label class="check"><input type="checkbox" id="quote-art"> Criação de arte <span class="muted">(<span id="quote-art-price"></span> · valor único)</span></label>
+        <fieldset class="art-choice">
+          <legend>1 · Arte do uniforme</legend>
+          <div class="art-options" role="radiogroup" aria-label="Arte do uniforme">
+            <button type="button" class="art-opt" id="art-opt-catalogo" role="radio" aria-checked="true" data-mode="catalogo">
+              <span class="art-thumb" id="art-thumb"></span>
+              <span class="art-text"><b id="art-catalog-title">Arte do catálogo</b><small id="art-catalog-sub">Escolha entre <b id="art-catalog-count"></b> modelos</small></span>
+              <em>Sem custo</em>
+            </button>
+            <button type="button" class="art-opt" id="art-opt-personalizada" role="radio" aria-checked="false" data-mode="personalizada">
+              <span class="art-thumb"><svg aria-hidden="true"><use href="#i-pen"></use></svg></span>
+              <span class="art-text"><b>Arte personalizada</b><small>Criamos uma arte exclusiva para você</small></span>
+              <em id="art-custom-price"></em>
+            </button>
+          </div>
+          <p class="art-error" id="art-error" role="alert" hidden>Escolha uma arte do catálogo ou selecione “Arte personalizada”.</p>
+          <label class="art-custom" id="art-custom-box" hidden>
+            <span>Conte sua ideia (opcional)</span>
+            <textarea id="art-idea" rows="3" placeholder="Cores, escudo, nome do time, referências…"></textarea>
+          </label>
+        </fieldset>
+        <fieldset class="pieces">
+          <legend>2 · Peças</legend>
+          <div class="quote-lines" id="quote-lines"></div>
+          <button type="button" class="btn btn-ghost btn-small" id="quote-add">+ Adicionar outra peça</button>
+        </fieldset>
         <div class="quote-total">
-          <div><span>Total estimado</span><strong id="quote-total">R$ 0,00</strong></div>
+          <div><span>Total estimado</span><strong id="quote-total">R$ 0,00</strong><small class="muted" id="quote-art-line"></small></div>
           <button type="submit" class="btn btn-primary"><svg aria-hidden="true"><use href="#i-whatsapp"></use></svg> Enviar orçamento</button>
         </div>
       </form>
