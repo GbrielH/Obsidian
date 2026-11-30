@@ -1,0 +1,12 @@
+{
+  "name": "obsidian-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tools/local-server.mjs",
+    "sync": "node tools/sync-catalog.mjs"
+  },
+  "dependencies": {
+    "sharp": "0.33.5"
+  }
+}

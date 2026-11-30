@@ -20,10 +20,11 @@ Tudo fica em `config.js`:
 ## Atualizar o catálogo (imagens da Janete Artes)
 
 ```bash
+npm install
 node tools/sync-catalog.mjs
 ```
 
-O script lê a primeira página de cada categoria configurada em `SOURCES` no próprio arquivo e mantém só peças de vestuário. O resultado é gravado em `catalog-data.js`. Para ter mais modelos, acrescente categorias (slugs de `janeteartes.com/shop/...`) em `SOURCES`.
+O script lê a primeira página de cada categoria configurada em `SOURCES` no próprio arquivo e mantém só peças de vestuário. As imagens são **baixadas, comprimidas e hospedadas no próprio site** (`assets/modelos/<id>/`), porque o servidor da Janete Artes não exibe imagens dentro de outros sites. O resultado é gravado em `catalog-data.js`. Para ter mais modelos, acrescente categorias (slugs de `janeteartes.com/shop/...`) em `SOURCES`.
 
 Se a sua rede usa proxy, rode com `NODE_USE_ENV_PROXY=1`.
 

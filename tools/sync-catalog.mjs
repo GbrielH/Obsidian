@@ -1,7 +1,10 @@
 // Atualiza catalog-data.js com os modelos (imagens) do catálogo da Janete Artes.
-// Uso (na raiz do projeto):  node tools/sync-catalog.mjs
-import { writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+// Uso (na raiz do projeto):  npm install  e depois  node tools/sync-catalog.mjs
+// As imagens são baixadas e hospedadas no próprio site (assets/modelos/), porque o servidor
+// da Janete Artes não exibe imagens dentro de outros sites.
+import { existsSync } from 'node:fs';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ORIGIN = 'https://www.janeteartes.com';
@@ -92,7 +95,58 @@ for (const [category, slugs] of Object.entries(SOURCES)) {
   }
 }
 
+// ---------- imagens: baixa, comprime e hospeda no próprio site ----------
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const IMG_DIR = join(ROOT, 'assets', 'modelos');
+const IMG_SIZE = 640;
+const MAX_EXTRAS = 2;
+let sharp = null;
+try { sharp = (await import('sharp')).default; } catch { console.warn('\n(sharp não instalado: imagens serão salvas sem compressão — rode "npm install")'); }
+
+async function saveImage(url, file) {
+  if (existsSync(file)) return true;
+  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (catalog-sync)', Accept: 'image/webp,image/*' } });
+  if (!res.ok) return false;
+  const buf = Buffer.from(await res.arrayBuffer());
+  const out = sharp
+    ? await sharp(buf).resize(IMG_SIZE, IMG_SIZE, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 72, effort: 5 }).toBuffer()
+    : buf;
+  await writeFile(file, out);
+  return true;
+}
+
+async function localizeImages(item) {
+  const dir = join(IMG_DIR, item.id);
+  await mkdir(dir, { recursive: true });
+  if (!(await saveImage(item.image, join(dir, 'capa.webp')))) return false;
+  item.image = `assets/modelos/${item.id}/capa.webp`;
+  const extras = [];
+  for (const [n, url] of item.gallery.slice(0, MAX_EXTRAS).entries()) {
+    if (await saveImage(url, join(dir, `${n + 1}.webp`))) extras.push(`assets/modelos/${item.id}/${n + 1}.webp`);
+  }
+  item.gallery = extras;
+  return true;
+}
+
+const all = [...items.values()];
+console.log(`\nBaixando imagens de ${all.length} modelos...`);
+let next = 0, done = 0;
+const failed = new Set();
+await Promise.all(Array.from({ length: 4 }, async () => {
+  while (next < all.length) {
+    const item = all[next++];
+    try { if (!(await localizeImages(item))) failed.add(item.id); } catch (err) { failed.add(item.id); console.warn(`${item.id}: ${err.message}`); }
+    if (++done % 100 === 0) console.log(`  ${done}/${all.length}`);
+  }
+}));
+failed.forEach((id) => items.delete(id));
+
+// remove pastas de modelos que saíram do catálogo
+if (existsSync(IMG_DIR)) {
+  for (const id of await readdir(IMG_DIR)) if (!items.has(id)) await rm(join(IMG_DIR, id), { recursive: true, force: true });
+}
+
 const list = [...items.values()];
-const out = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'catalog-data.js');
+const out = join(ROOT, 'catalog-data.js');
 await writeFile(out, `// Gerado por tools/sync-catalog.mjs em ${new Date().toISOString()}\nwindow.OBSIDIAN_CATALOG = ${JSON.stringify(list)};\n`, 'utf8');
 console.log(`\nModelos exportados: ${list.length} · descartados: ${skipped}`);
