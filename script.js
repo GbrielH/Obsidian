@@ -230,7 +230,7 @@
   window.addEventListener('scroll', () => openSelect?.place(), { passive: true });
 
   let cselId = 0;
-  function customSelect({ label, groups, value, onChange }) {
+  function customSelect({ label, groups, value, onChange, search = false }) {
     const id = `csel-${++cselId}`;
     const flat = groups.flatMap((g) => g.options);
     let current = flat.find((o) => o.value === value) || flat[0];
@@ -255,22 +255,53 @@
       const menu = el('div', { class: `csel-menu${sheet ? ' csel-sheet' : ''}`, role: 'listbox', id, 'aria-label': label, tabindex: '-1' });
       if (sheet) menu.append(el('p', { class: 'csel-title' }, label));
       const items = [];
+      const rows = []; // { item, head, text }
+      let searchInput = null;
+      const empty = el('p', { class: 'csel-empty', hidden: true }, 'Nada encontrado.');
+      if (search) {
+        searchInput = el('input', { type: 'search', placeholder: 'Buscar…', 'aria-label': `Buscar ${label.toLowerCase()}`, autocomplete: 'off' });
+        menu.append(el('label', { class: 'csel-search' }, icon('i-search'), searchInput));
+        searchInput.addEventListener('input', () => {
+          const terms = norm(searchInput.value).split(' ').filter(Boolean);
+          const heads = new Map();
+          rows.forEach((r) => {
+            const ok = terms.every((t) => r.text.includes(t));
+            r.item.hidden = !ok;
+            if (r.head) heads.set(r.head, heads.get(r.head) || ok);
+          });
+          heads.forEach((ok, h) => { h.hidden = !ok; });
+          empty.hidden = rows.some((r) => !r.item.hidden);
+          if (!sheet) place();
+        });
+        searchInput.addEventListener('keydown', (e) => {
+          const vis = items.filter((i) => !i.hidden);
+          if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); vis[0]?.focus(); }
+          else if (e.key === 'Enter') { e.preventDefault(); vis[0]?.click(); }
+          else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeOpenSelect(true); }
+        });
+      }
       groups.forEach((g) => {
-        if (g.label) menu.append(el('p', { class: 'csel-group' }, g.label));
+        const head = g.label ? el('p', { class: 'csel-group' }, g.label) : null;
+        if (head) menu.append(head);
         g.options.forEach((o) => {
           const item = el('button', { type: 'button', class: 'csel-opt', role: 'option', 'aria-selected': String(o === current), tabindex: '-1' },
             el('span', {}, o.label), o.meta ? el('small', {}, o.meta) : null);
           item.addEventListener('click', () => choose(o));
           items.push(item);
+          rows.push({ item, head, text: norm(`${g.label || ''} ${o.label} ${o.meta || ''}`) });
           menu.append(item);
         });
       });
+      if (search) menu.append(empty);
       menu.addEventListener('keydown', (e) => {
-        const i = items.indexOf(document.activeElement);
-        if (e.key === 'ArrowDown') { e.preventDefault(); items[Math.min(items.length - 1, i + 1)].focus(); }
-        else if (e.key === 'ArrowUp') { e.preventDefault(); items[Math.max(0, i - 1)].focus(); }
-        else if (e.key === 'Home') { e.preventDefault(); items[0].focus(); }
-        else if (e.key === 'End') { e.preventDefault(); items[items.length - 1].focus(); }
+        if (e.target === searchInput) return;
+        const vis = items.filter((it) => !it.hidden);
+        const i = vis.indexOf(document.activeElement);
+        if (e.key === 'ArrowDown') { e.preventDefault(); vis[Math.min(vis.length - 1, i + 1)]?.focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0 && searchInput) searchInput.focus(); else vis[Math.max(0, i - 1)]?.focus(); }
+        else if (e.key === 'Home') { e.preventDefault(); vis[0]?.focus(); }
+        else if (e.key === 'End') { e.preventDefault(); vis[vis.length - 1]?.focus(); }
+        else if (searchInput && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { searchInput.focus(); }
         else if (e.key === 'Escape') { e.preventDefault(); closeOpenSelect(true); }
         else if (e.key === 'Tab') closeOpenSelect(false);
       });
@@ -294,7 +325,11 @@
       place();
       openSelect = { trigger, menu, backdrop, place };
       trigger.setAttribute('aria-expanded', 'true');
-      (items[flat.indexOf(current)] || items[0]).focus({ preventScroll: true });
+      const sel = items[flat.indexOf(current)] || items[0];
+      if (searchInput) {
+        sel.scrollIntoView({ block: 'nearest' });
+        if (!sheet) searchInput.focus({ preventScroll: true }); else menu.focus({ preventScroll: true });
+      } else sel.focus({ preventScroll: true });
     }
 
     trigger.addEventListener('click', open);
@@ -434,6 +469,7 @@
       // --- peça
       const pieceSel = customSelect({
         label: 'Peça',
+        search: true,
         groups: prices.pecas.map((g) => ({ label: g.grupo, options: g.itens.map(([nm, v]) => ({ value: `${g.grupo}|${nm}`, label: nm, meta: brl(v) })) })),
         value: it.piece,
         onChange: (v) => { it.piece = v; update(); },

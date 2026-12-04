@@ -411,6 +411,13 @@ h3 { font-size: 1.3rem; }
 .csel-title { margin: 6px 12px 10px; font: 600 .8rem/1 var(--display); letter-spacing: .3em; text-transform: uppercase; }
 .csel-sheet .csel-opt { padding: 14px 12px; font-size: 1rem; }
 
+.csel-search { position: sticky; top: -6px; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -6px -6px 6px; padding: 10px 12px; background: #141416; border-bottom: 1px solid var(--line); }
+.csel-search svg { color: var(--muted); }
+.csel-search input { flex: 1; min-width: 0; height: 34px; border: 0; background: transparent; outline: none; font-size: .95rem; }
+.csel-sheet .csel-search { top: -10px; margin: 0 -10px 6px; padding: 10px 16px; }
+.csel-sheet .csel-search input { font-size: 16px; }
+.csel-empty { margin: 0; padding: 14px 12px; color: var(--muted); font-size: .9rem; }
+.csel-opt[hidden], .csel-group[hidden], .csel-empty[hidden] { display: none; }
 /* modal: escolher arte */
 .picker-dialog { width: min(1080px, calc(100vw - 24px)); height: min(860px, calc(100dvh - 24px)); max-width: none; max-height: none; padding: 0; border: 1px solid var(--line-2); border-radius: calc(var(--radius) + 6px); background: var(--panel); color: var(--text); overflow: hidden; }
 .picker-dialog[open] { display: flex; flex-direction: column; }
