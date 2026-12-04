@@ -37,6 +37,16 @@
     <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></g></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></g></symbol>
+    <symbol id="g-tee" viewBox="0 0 64 64"><path d="M23 9h18l4 4 13 7-6 12-7-3v26H19V29l-7 3-6-12 13-7 4-4Zm0 0c2 5 5 7 9 7s7-2 9-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="g-tank" viewBox="0 0 64 64"><path d="M22 7v6c0 6-4 10-6 12v32h32V25c-2-2-6-6-6-12V7m-20 6c2 6 6 9 10 9s8-3 10-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="g-vest" viewBox="0 0 64 64"><path d="M22 7c-1 7-5 12-7 15v35h34V22c-2-3-6-8-7-15M22 7l10 18 10-18M32 25v32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="g-shorts" viewBox="0 0 64 64"><path d="M14 12h36l5 34-16 3-7-21-7 21-16-3 5-34Zm0 5h36" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="g-bermuda" viewBox="0 0 64 64"><path d="M15 8h34l4 46-17 2-4-30-4 30-17-2 4-46Zm0 5h34" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="g-jacket" viewBox="0 0 64 64"><path d="M24 7h16l5 4 10 6 4 38h-8l-3-28v30H16V27l-3 28H5l4-38 10-6 5-4Zm0 0 8 7 8-7M32 14v43" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="g-flag" viewBox="0 0 64 64"><path d="M12 6v54M12 9c8-4 14 4 22 0s13-4 20 0v26c-7-4-12-4-20 0s-14-4-22 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-badge" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></g></symbol>
   </svg>
 
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -109,48 +119,33 @@
     <section class="section prices" id="precos">
       <div class="section-head reveal">
         <p class="eyebrow">Tabela de preços</p>
-        <h2>Preço claro,<br>sem surpresa.</h2>
-        <p>Valores por peça. Tecidos especiais e patches são adicionais por peça.</p>
+        <h2>Preço claro,<br><span class="metal">sem surpresa.</span></h2>
+        <p>Valor por peça, já com a sublimação completa. Escolha a peça, depois o tecido e os acabamentos.</p>
       </div>
-      <div class="price-board reveal" id="price-board"></div>
+      <div class="price-grid" id="price-grid"></div>
+      <div class="addons reveal" id="addons"></div>
+      <p class="price-note reveal"><svg aria-hidden="true"><use href="#i-clock"></use></svg> <span id="price-prazo"></span> · valores por unidade</p>
     </section>
 
     <section class="section quote" id="orcamento">
       <div class="section-head reveal">
         <p class="eyebrow">Simulador</p>
         <h2>Monte seu<br>orçamento</h2>
-        <p>Uma estimativa rápida. O valor final é confirmado no atendimento.</p>
+        <p>Cada item tem a sua arte: escolha uma do catálogo, peça uma personalizada ou repita a arte de outro item. O valor final é confirmado no atendimento.</p>
       </div>
-      <form class="quote-card reveal" id="quote-form">
-        <fieldset class="art-choice">
-          <legend>1 · Arte do uniforme</legend>
-          <div class="art-options" role="radiogroup" aria-label="Arte do uniforme">
-            <button type="button" class="art-opt" id="art-opt-catalogo" role="radio" aria-checked="true" data-mode="catalogo">
-              <span class="art-thumb" id="art-thumb"></span>
-              <span class="art-text"><b id="art-catalog-title">Arte do catálogo</b><small id="art-catalog-sub">Escolha entre <b id="art-catalog-count"></b> modelos</small></span>
-              <em>Sem custo</em>
-            </button>
-            <button type="button" class="art-opt" id="art-opt-personalizada" role="radio" aria-checked="false" data-mode="personalizada">
-              <span class="art-thumb"><svg aria-hidden="true"><use href="#i-pen"></use></svg></span>
-              <span class="art-text"><b>Arte personalizada</b><small>Criamos uma arte exclusiva para você</small></span>
-              <em id="art-custom-price"></em>
-            </button>
-          </div>
-          <p class="art-error" id="art-error" role="alert" hidden>Escolha uma arte do catálogo ou selecione “Arte personalizada”.</p>
-          <label class="art-custom" id="art-custom-box" hidden>
-            <span>Conte sua ideia (opcional)</span>
-            <textarea id="art-idea" rows="3" placeholder="Cores, escudo, nome do time, referências…"></textarea>
-          </label>
-        </fieldset>
-        <fieldset class="pieces">
-          <legend>2 · Peças</legend>
-          <div class="quote-lines" id="quote-lines"></div>
-          <button type="button" class="btn btn-ghost btn-small" id="quote-add">+ Adicionar outra peça</button>
-        </fieldset>
-        <div class="quote-total">
-          <div><span>Total estimado</span><strong id="quote-total">R$ 0,00</strong><small class="muted" id="quote-art-line"></small></div>
-          <button type="submit" class="btn btn-primary"><svg aria-hidden="true"><use href="#i-whatsapp"></use></svg> Enviar orçamento</button>
+      <form class="quote-layout reveal" id="quote-form" novalidate>
+        <div class="quote-items">
+          <div id="quote-items"></div>
+          <button type="button" class="add-item" id="quote-add"><span aria-hidden="true">+</span> Adicionar item</button>
         </div>
+        <aside class="quote-summary" aria-label="Resumo do orçamento">
+          <p class="eyebrow">Resumo</p>
+          <ul class="sum-list" id="sum-list"></ul>
+          <div class="sum-total"><span>Total estimado</span><strong id="quote-total">R$ 0,00</strong></div>
+          <p class="sum-error" id="quote-error" role="alert" hidden></p>
+          <button type="submit" class="btn btn-primary sum-send"><svg aria-hidden="true"><use href="#i-whatsapp"></use></svg> Enviar pelo WhatsApp</button>
+          <p class="muted small">Você revisa tudo na conversa antes de fechar o pedido.</p>
+        </aside>
       </form>
     </section>
 

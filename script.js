@@ -168,19 +168,48 @@
   const gridFeatured = $('#grid-featured');
   if (gridFeatured) pickDiverse(catalog, 8).forEach((item) => gridFeatured.append(productCard(item)));
 
-  const priceBoard = $('#price-board');
-  if (priceBoard) {
-    const row = (name, value, plus) => el('li', {}, el('span', {}, name), el('i', { 'aria-hidden': 'true' }), el('b', {}, `${plus && value ? '+ ' : ''}${brl(value)}`));
-    const block = (title, rows, note, plus) => el('div', { class: 'price-block' },
-      el('h3', {}, title, note ? el('small', {}, note) : null),
-      el('ul', {}, rows.map(([n, v]) => row(n, v, plus))));
-    const cols = el('div', { class: 'price-cols' });
-    prices.pecas.forEach((g) => cols.append(block(g.grupo, g.itens)));
-    const extras = el('div', { class: 'price-cols price-extras' },
-      block('Tecidos', prices.tecidos, 'adicional por peça', true),
-      el('div', {}, block('Patch', prices.patch, 'adicional por peça', true),
-        el('div', { class: 'price-art' }, el('span', {}, 'Criação de arte'), el('b', {}, brl(prices.criacaoArte)))));
-    priceBoard.append(cols, extras, el('p', { class: 'price-foot' }, prices.prazo));
+  /* ---------- tabela de preços (cartões) ---------- */
+  const GARMENT_ICON = { Camisetas: 'g-tee', Regatas: 'g-tank', Coletes: 'g-vest', 'Calções': 'g-shorts', Bermudas: 'g-bermuda', Agasalho: 'g-jacket', Bandeiras: 'g-flag' };
+  const GARMENT_NOTE = { Bandeiras: 'por metro', Agasalho: 'peça avulsa' };
+  const svgIcon = (id, cls) => { const s = icon(id); if (cls) s.setAttribute('class', cls); return s; };
+  const priceGrid = $('#price-grid');
+  if (priceGrid) {
+    prices.pecas.forEach((g) => {
+      const min = Math.min(...g.itens.map(([, v]) => v));
+      const card = el('article', { class: 'price-card reveal' },
+        el('div', { class: 'pc-top' },
+          el('span', { class: 'pc-icon' }, svgIcon(GARMENT_ICON[g.grupo] || 'g-tee')),
+          el('div', {}, el('h3', {}, g.grupo), el('p', { class: 'pc-from' }, el('small', {}, 'a partir de'), el('b', {}, brl(min).replace(/,00$/, '')), el('small', {}, GARMENT_NOTE[g.grupo] || 'por peça')))),
+        el('ul', { class: 'pc-list' }, g.itens.map(([n, v]) => el('li', {},
+          el('span', {}, n.replace(/\s*\(por metro\)/i, '')),
+          el('b', {}, brl(v)),
+          el('button', { type: 'button', class: 'pc-add', 'aria-label': `Orçar ${n}`, title: 'Adicionar ao orçamento', onclick: () => window.OBSIDIAN_QUOTE?.addPiece(`${g.grupo}|${n}`) }, '+')))));
+      priceGrid.append(card);
+    });
+    // último card sozinho na linha ocupa a largura toda (lista em duas colunas)
+    const fitLast = () => {
+      const cards = priceGrid.children; const last = cards[cards.length - 1];
+      if (!last) return;
+      last.classList.remove('wide');
+      const cols = getComputedStyle(priceGrid).gridTemplateColumns.split(' ').length;
+      if (cols > 1 && cards.length % cols === 1) last.classList.add('wide');
+    };
+    fitLast();
+    addEventListener('resize', fitLast);
+
+    const chips = (list) => el('ul', { class: 'chip-list' }, list.map(([n, v]) => el('li', { class: v ? 'paid' : '' }, el('span', {}, n), el('small', {}, v ? `+ ${brl(v)}` : 'incluso'))));
+    $('#addons').append(
+      el('div', { class: 'addon' },
+        el('div', { class: 'addon-head' }, svgIcon('i-layers'), el('div', {}, el('h3', {}, 'Tecidos'), el('p', {}, 'Adicional por peça'))),
+        chips(prices.tecidos)),
+      el('div', { class: 'addon' },
+        el('div', { class: 'addon-head' }, svgIcon('i-badge'), el('div', {}, el('h3', {}, 'Patch'), el('p', {}, 'Adicional por peça'))),
+        chips(prices.patch)),
+      el('div', { class: 'addon addon-art' },
+        el('div', { class: 'addon-head' }, svgIcon('i-pen'), el('div', {}, el('h3', {}, 'Criação de arte'), el('p', {}, 'Valor único por arte'))),
+        el('p', { class: 'art-price' }, brl(prices.criacaoArte)),
+        el('p', { class: 'muted small' }, `Ou escolha sem custo uma das ${catalog.length.toLocaleString('pt-BR')} artes do catálogo.`)));
+    $('#price-prazo').textContent = prices.prazo;
   }
 
   /* ---------- seletor personalizado (substitui o <select> nativo) ---------- */
@@ -321,130 +350,256 @@
     };
   }
 
-  /* ---------- simulador de orçamento ---------- */
+  /* ---------- simulador de orçamento (arte por item) ---------- */
   const quoteForm = $('#quote-form');
   if (quoteForm) {
-    const linesBox = $('#quote-lines');
-    const pieces = prices.pecas.flatMap((g) => g.itens.map(([n, v]) => ({ group: g.grupo, name: n, price: v })));
-    const art = { mode: 'catalogo', item: null };
+    const itemsBox = $('#quote-items');
+    const pieces = prices.pecas.flatMap((g) => g.itens.map(([n, v]) => ({ key: `${g.grupo}|${n}`, group: g.grupo, name: n, price: v })));
     const plus = (v) => (v ? `+ ${brl(v)}` : 'incluso');
+    const items = [];
+    let uid = 0;
+    let pickingFor = null;
+    const picker = createArtPicker((art) => {
+      if (!pickingFor) return;
+      pickingFor.art = { mode: 'catalogo', item: art };
+      pickingFor.error = false;
+      paintAll();
+    });
 
-    $('#art-custom-price').textContent = `+ ${brl(prices.criacaoArte)}`;
-    $('#art-catalog-count').textContent = catalog.length.toLocaleString('pt-BR');
-
-    const picker = createArtPicker((item) => { art.mode = 'catalogo'; art.item = item; paintArt(); update(); });
-
-    function paintArt() {
-      $$('.art-opt', quoteForm).forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === art.mode)));
-      const thumb = $('#art-thumb');
-      const title = $('#art-catalog-title');
-      const sub = $('#art-catalog-sub');
-      if (art.item) {
-        thumb.replaceChildren(productImage(art.item));
-        title.textContent = displayName(art.item.name);
-        sub.textContent = `${code(art.item)} · trocar arte`;
-      } else {
-        thumb.replaceChildren(el('span', { class: 'art-thumb-empty', 'aria-hidden': 'true' }, '+'));
-        title.textContent = 'Arte do catálogo';
-        sub.innerHTML = `Escolha entre <b>${catalog.length.toLocaleString('pt-BR')}</b> modelos`;
-      }
-      $('#art-custom-box').hidden = art.mode !== 'personalizada';
-      $('#art-error').hidden = true;
+    const label = (it) => `Item ${items.indexOf(it) + 1}`;
+    // resolve a arte efetiva (seguindo "mesma arte do item X")
+    function resolveArt(it, seen = new Set()) {
+      if (it.art.mode !== 'igual') return it;
+      const ref = items.find((x) => x.id === it.art.ref);
+      if (!ref || seen.has(ref.id)) return null;
+      seen.add(it.id);
+      return resolveArt(ref, seen);
     }
 
-    $('#art-opt-catalogo').addEventListener('click', () => {
-      art.mode = 'catalogo';
-      paintArt(); update();
-      picker.open(art.item?.id);
-    });
-    $('#art-opt-personalizada').addEventListener('click', () => { art.mode = 'personalizada'; paintArt(); update(); $('#art-idea').focus(); });
+    function artSelect(it) {
+      const others = items.filter((x) => x !== it && x.art.mode !== 'igual');
+      const groups = [{ options: [
+        { value: 'catalogo', label: 'Arte do catálogo', meta: 'sem custo' },
+        { value: 'personalizada', label: 'Arte personalizada', meta: `+ ${brl(prices.criacaoArte)}` },
+        ...others.map((x) => ({ value: `igual:${x.id}`, label: `Mesma arte do ${label(x)}`, meta: 'sem custo' })),
+      ] }];
+      const value = it.art.mode === 'igual' ? `igual:${it.art.ref}` : it.art.mode;
+      return customSelect({
+        label: 'Arte',
+        groups,
+        value,
+        onChange: (v) => {
+          if (v.startsWith('igual:')) it.art = { mode: 'igual', ref: Number(v.slice(6)) };
+          else if (v === 'personalizada') it.art = { mode: 'personalizada', idea: it.art.idea || '' };
+          else { it.art = { mode: 'catalogo', item: it.art.item || null }; if (!it.art.item) { pickingFor = it; picker.open(null); } }
+          it.error = false;
+          paintAll();
+        },
+      });
+    }
 
-    function addLine() {
-      const line = el('div', { class: 'quote-line' });
+    function renderItem(it) {
+      const n = items.indexOf(it) + 1;
+      const card = el('article', { class: `q-item${it.error ? ' has-error' : ''}`, 'aria-label': `Item ${n}` });
+      const eff = resolveArt(it);
+
+      // --- arte
+      const thumb = el('button', { type: 'button', class: 'q-art-thumb', 'aria-label': 'Escolher arte do catálogo' });
+      let title, sub;
+      if (it.art.mode === 'personalizada') {
+        thumb.append(svgIcon('i-pen')); thumb.disabled = true;
+        title = 'Arte personalizada'; sub = `Criação de arte · + ${brl(prices.criacaoArte)}`;
+      } else if (it.art.mode === 'igual') {
+        thumb.disabled = true;
+        if (eff?.art.mode === 'catalogo' && eff.art.item) thumb.append(productImage(eff.art.item));
+        else if (eff?.art.mode === 'personalizada') thumb.append(svgIcon('i-pen'));
+        else thumb.append(el('span', { class: 'q-plus' }, '='));
+        title = `Mesma arte do ${eff ? label(eff) : 'item'}`;
+        sub = eff?.art.mode === 'catalogo' && eff.art.item ? `${displayName(eff.art.item.name)} · ${code(eff.art.item)}` : eff?.art.mode === 'personalizada' ? 'Arte personalizada' : 'Escolha a arte no item de origem';
+      } else if (it.art.item) {
+        thumb.append(productImage(it.art.item));
+        title = displayName(it.art.item.name); sub = `${code(it.art.item)} · sem custo`;
+      } else {
+        thumb.append(el('span', { class: 'q-plus' }, '+'));
+        title = 'Escolha a arte'; sub = `${catalog.length.toLocaleString('pt-BR')} modelos no catálogo`;
+      }
+      thumb.addEventListener('click', () => { pickingFor = it; picker.open(it.art.item?.id); });
+      const artText = el('div', { class: 'q-art-text' }, el('b', {}, title), el('small', {}, sub));
+      if (it.art.mode === 'catalogo') {
+        artText.append(el('button', { type: 'button', class: 'link-btn', onclick: () => { pickingFor = it; picker.open(it.art.item?.id); } }, it.art.item ? 'Trocar arte' : 'Abrir catálogo'));
+      }
+      const artSel = artSelect(it);
+      const artRow = el('div', { class: 'q-art' }, thumb, artText, el('div', { class: 'q-art-mode' }, el('span', {}, 'Tipo de arte'), artSel.el));
+
+      // --- peça
       const pieceSel = customSelect({
         label: 'Peça',
-        groups: prices.pecas.map((g) => ({ label: g.grupo, options: g.itens.map(([n, v]) => ({ value: `${g.grupo}|${n}`, label: n, meta: brl(v) })) })),
-        onChange: update,
+        groups: prices.pecas.map((g) => ({ label: g.grupo, options: g.itens.map(([nm, v]) => ({ value: `${g.grupo}|${nm}`, label: nm, meta: brl(v) })) })),
+        value: it.piece,
+        onChange: (v) => { it.piece = v; update(); },
       });
       const fabricSel = customSelect({
         label: 'Tecido',
         groups: [
-          { label: 'Sem adicional', options: prices.tecidos.filter(([, v]) => !v).map(([n, v]) => ({ value: n, label: n, meta: plus(v) })) },
-          { label: 'Adicional por peça', options: prices.tecidos.filter(([, v]) => v).map(([n, v]) => ({ value: n, label: n, meta: plus(v) })) },
+          { label: 'Sem adicional', options: prices.tecidos.filter(([, v]) => !v).map(([nm, v]) => ({ value: nm, label: nm, meta: plus(v) })) },
+          { label: 'Adicional por peça', options: prices.tecidos.filter(([, v]) => v).map(([nm, v]) => ({ value: nm, label: nm, meta: plus(v) })) },
         ].filter((g) => g.options.length),
-        onChange: update,
+        value: it.fabric,
+        onChange: (v) => { it.fabric = v; update(); },
       });
       const patchSel = customSelect({
         label: 'Patch',
-        groups: [{ options: [{ value: '', label: 'Sem patch', meta: '' }, ...prices.patch.map(([n, v]) => ({ value: n, label: n, meta: plus(v) }))] }],
-        onChange: update,
+        groups: [{ options: [{ value: '', label: 'Sem patch', meta: '' }, ...prices.patch.map(([nm, v]) => ({ value: nm, label: nm, meta: plus(v) }))] }],
+        value: it.patch,
+        onChange: (v) => { it.patch = v; update(); },
       });
-      const qty = el('input', { type: 'number', min: 1, value: 10, inputmode: 'numeric', 'aria-label': 'Quantidade' });
-      const sub = el('output', { class: 'line-sub' });
-      const remove = el('button', { type: 'button', class: 'line-remove', 'aria-label': 'Remover peça' }, '×');
-      line.append(
-        el('div', { class: 'field' }, el('span', {}, 'Peça'), pieceSel.el),
+      const qty = el('input', { type: 'number', min: 1, value: it.qty, inputmode: 'numeric', 'aria-label': 'Quantidade' });
+      qty.addEventListener('input', () => { it.qty = Math.max(1, parseInt(qty.value, 10) || 1); update(); });
+      const step = (d) => el('button', { type: 'button', class: 'q-step', 'aria-label': d > 0 ? 'Mais' : 'Menos', onclick: () => { it.qty = Math.max(1, it.qty + d); qty.value = it.qty; update(); } }, d > 0 ? '+' : '−');
+      const fields = el('div', { class: 'q-fields' },
+        el('div', { class: 'field f-piece' }, el('span', {}, 'Peça'), pieceSel.el),
         el('div', { class: 'field' }, el('span', {}, 'Tecido'), fabricSel.el),
         el('div', { class: 'field' }, el('span', {}, 'Patch'), patchSel.el),
-        el('label', { class: 'field qty' }, el('span', {}, 'Qtd.'), qty),
-        sub, remove);
-      line._sel = { piece: pieceSel, fabric: fabricSel, patch: patchSel, qty };
-      remove.addEventListener('click', () => { if (linesBox.children.length > 1) { line.remove(); update(); } });
-      qty.addEventListener('input', update);
-      linesBox.append(line);
+        el('label', { class: 'field f-qty' }, el('span', {}, 'Quantidade'), el('div', { class: 'q-qty' }, step(-1), qty, step(1))));
+
+      const head = el('header', { class: 'q-head' },
+        el('span', { class: 'q-num' }, String(n).padStart(2, '0')),
+        el('h3', {}, `Item ${n}`),
+        el('output', { class: 'q-sub', dataset: { sub: it.id } }),
+        items.length > 1 ? el('button', { type: 'button', class: 'q-remove', 'aria-label': `Remover item ${n}`, onclick: () => removeItem(it) }, svgIcon('i-close')) : null);
+
+      card.append(head, artRow);
+      if (it.art.mode === 'personalizada') {
+        const ta = el('textarea', { rows: 2, placeholder: 'Conte sua ideia: cores, escudo, nome do time, referências… (opcional)', 'aria-label': `Ideia para a arte do item ${n}` });
+        ta.value = it.art.idea || '';
+        ta.addEventListener('input', () => { it.art.idea = ta.value; });
+        card.append(el('div', { class: 'q-idea' }, ta));
+      }
+      if (it.error) card.append(el('p', { class: 'q-error', role: 'alert' }, 'Escolha a arte deste item.'));
+      card.append(fields);
+      return card;
+    }
+
+    function paintAll() {
+      // referências quebradas ("mesma arte" de um item que virou "igual" ou foi removido) voltam para catálogo
+      items.forEach((it) => { if (it.art.mode === 'igual' && !resolveArt(it)) it.art = { mode: 'catalogo', item: null }; });
+      itemsBox.replaceChildren(...items.map(renderItem));
       update();
     }
 
-    function readLines() {
-      return $$('.quote-line', linesBox).map((line) => {
-        const s = line._sel;
-        const [group, name] = s.piece.value.split('|');
-        const p = pieces.find((x) => x.group === group && x.name === name);
-        const f = prices.tecidos.find(([n]) => n === s.fabric.value);
-        const pt = prices.patch.find(([n]) => n === s.patch.value);
-        const qty = Math.max(1, parseInt(s.qty.value, 10) || 1);
+    function addItem(init = {}) {
+      const prev = items[items.length - 1];
+      const it = {
+        id: ++uid,
+        piece: init.piece || pieces[0].key,
+        fabric: init.fabric || prev?.fabric || prices.tecidos[0][0],
+        patch: init.patch ?? prev?.patch ?? '',
+        qty: init.qty || prev?.qty || 10,
+        art: init.art || { mode: 'catalogo', item: null },
+        error: false,
+      };
+      items.push(it);
+      paintAll();
+      return it;
+    }
+
+    function removeItem(it) {
+      items.splice(items.indexOf(it), 1);
+      paintAll();
+    }
+
+    function compute() {
+      let total = 0;
+      const lines = items.map((it) => {
+        const p = pieces.find((x) => x.key === it.piece);
+        const f = prices.tecidos.find(([nm]) => nm === it.fabric);
+        const pt = prices.patch.find(([nm]) => nm === it.patch);
         const unit = p.price + (f ? f[1] : 0) + (pt ? pt[1] : 0);
-        return { line, piece: p, fabric: f?.[0], patch: pt?.[0], qty, unit, total: unit * qty };
+        const artFee = it.art.mode === 'personalizada' ? prices.criacaoArte : 0;
+        const sub = unit * it.qty;
+        total += sub + artFee;
+        return { it, p, fabric: f?.[0], patch: pt?.[0], unit, sub, artFee };
       });
+      return { lines, total };
     }
 
     function update() {
-      const lines = readLines();
-      lines.forEach((l) => { $('.line-sub', l.line).textContent = `${l.qty} × ${brl(l.unit)} = ${brl(l.total)}`; });
-      const artFee = art.mode === 'personalizada' ? prices.criacaoArte : 0;
-      const total = lines.reduce((s, l) => s + l.total, 0) + artFee;
+      const { lines, total } = compute();
+      const list = $('#sum-list');
+      list.replaceChildren(...lines.flatMap((l) => {
+        const n = items.indexOf(l.it) + 1;
+        const rows = [el('li', {}, el('span', {}, el('b', {}, `${n}.`), ` ${l.it.qty}× ${l.p.name}`, el('small', {}, [l.fabric, l.patch].filter(Boolean).join(' · '))), el('em', {}, brl(l.sub)))];
+        if (l.artFee) rows.push(el('li', { class: 'sum-art' }, el('span', {}, `Criação de arte · item ${n}`), el('em', {}, brl(l.artFee))));
+        return rows;
+      }));
+      lines.forEach((l) => { const o = $(`[data-sub="${l.it.id}"]`, itemsBox); if (o) o.textContent = `${l.it.qty} × ${brl(l.unit)} = ${brl(l.sub)}`; });
       $('#quote-total').textContent = brl(total);
-      $('#quote-art-line').textContent = artFee ? `inclui criação de arte (${brl(artFee)})` : '';
-      return { lines, total, artFee };
+      $('#quote-error').hidden = true;
+      return { lines, total };
     }
 
-    $('#quote-add').addEventListener('click', addLine);
+    $('#quote-add').addEventListener('click', () => {
+      const it = addItem();
+      requestAnimationFrame(() => itemsBox.lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      return it;
+    });
+
     quoteForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (art.mode === 'catalogo' && !art.item) {
-        $('#art-error').hidden = false;
-        picker.open(null);
+      const missing = items.filter((it) => { const eff = resolveArt(it); return !eff || (eff.art.mode === 'catalogo' && !eff.art.item); });
+      if (missing.length) {
+        missing.forEach((it) => { it.error = true; });
+        paintAll();
+        const err = $('#quote-error');
+        err.textContent = missing.length === 1 ? `Falta escolher a arte do ${label(missing[0])}.` : `Falta escolher a arte de ${missing.length} itens.`;
+        err.hidden = false;
+        $('.q-item.has-error', itemsBox)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
-      const { lines, total, artFee } = update();
-      const idea = $('#art-idea').value.trim();
-      const artLines = art.mode === 'catalogo'
-        ? [`Arte: ${displayName(art.item.name)} (${code(art.item)})`]
-        : [`Arte: personalizada — criação de arte ${brl(artFee)}`].concat(idea ? [`Ideia: ${idea}`] : []);
-      const txt = ['Olá! Fiz uma simulação no site da Obsidian:', '', ...artLines, '']
-        .concat(lines.map((l) => `• ${l.qty}x ${l.piece.name} (${l.piece.group}) — tecido ${l.fabric}${l.patch ? `, ${l.patch}` : ''} — ${brl(l.total)}`))
-        .concat(['', `Total estimado: ${brl(total)}`]).join('\n');
+      const { lines, total } = compute();
+      const artText = (it) => {
+        const eff = resolveArt(it);
+        if (it.art.mode === 'igual') return `mesma arte do ${label(eff)}`;
+        if (it.art.mode === 'personalizada') return `arte personalizada (criação ${brl(prices.criacaoArte)})${it.art.idea?.trim() ? ` — ideia: ${it.art.idea.trim()}` : ''}`;
+        return `${displayName(it.art.item.name)} (${code(it.art.item)})`;
+      };
+      const txt = ['Olá! Montei este orçamento no site da Obsidian:', '']
+        .concat(lines.flatMap((l) => {
+          const n = items.indexOf(l.it) + 1;
+          return [
+            `*Item ${n}* — ${l.it.qty}x ${l.p.name} (${l.p.group})`,
+            `Arte: ${artText(l.it)}`,
+            `Tecido: ${l.fabric}${l.patch ? ` · Patch: ${l.patch}` : ''}`,
+            `Subtotal: ${brl(l.sub + l.artFee)}`,
+            '',
+          ];
+        }))
+        .concat([`*Total estimado: ${brl(total)}*`]).join('\n');
       window.open(whatsappUrl(txt), '_blank', 'noopener');
     });
 
-    const preset = new URLSearchParams(location.search).get('arte');
-    const presetItem = preset && catalog.find((i) => i.id === preset);
-    if (presetItem) {
-      art.item = presetItem;
+    // API usada pelos cartões de preço
+    window.OBSIDIAN_QUOTE = {
+      addPiece(key) {
+        const only = items.length === 1 && items[0];
+        const fresh = only && only.art.mode === 'catalogo' && !only.art.item;
+        let target;
+        if (fresh) { only.piece = key; paintAll(); target = itemsBox.firstElementChild; }
+        else { addItem({ piece: key }); target = itemsBox.lastElementChild; }
+        $('#orcamento').scrollIntoView({ behavior: 'smooth' });
+        target?.classList.add('flash');
+        setTimeout(() => target?.classList.remove('flash'), 1400);
+      },
+    };
+
+    // pré-seleção vinda do catálogo: ?arte=ID ou ?artes=ID1,ID2
+    const q = new URLSearchParams(location.search);
+    const ids = [...(q.get('artes') || '').split(','), q.get('arte') || ''].map((x) => x.trim()).filter(Boolean);
+    const preset = [...new Set(ids)].map((id) => catalog.find((i) => i.id === id)).filter(Boolean);
+    if (preset.length) {
+      preset.forEach((art) => addItem({ art: { mode: 'catalogo', item: art } }));
       requestAnimationFrame(() => $('#orcamento')?.scrollIntoView({ behavior: 'smooth' }));
-    }
-    paintArt();
-    addLine();
+    } else addItem();
   }
 
   /* ---------- CATÁLOGO ---------- */
@@ -508,6 +663,8 @@
       bar.hidden = selected.size === 0;
       $('#selection-count').textContent = selected.size;
       const list = [...selected.values()].map((i) => `• ${displayName(i.name)} (${code(i)})`).join('\n');
+      const qs = $('#selection-quote');
+      if (qs) qs.href = `index.html?artes=${[...selected.keys()].join(',')}#orcamento`;
       $('#selection-send').href = whatsappUrl(`Olá! Selecionei estes modelos no site da Obsidian:\n\n${list}\n\nGostaria de um orçamento.`);
       if (current) $('#dialog-select').textContent = isSel(current) ? 'Remover da seleção' : 'Adicionar à seleção';
     }
